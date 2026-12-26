@@ -1,0 +1,67 @@
+load("@rules_apple//apple:ios.bzl", "ios_application")
+load("@rules_apple//apple:resources.bzl", "apple_resource_group")
+load("@rules_cc//cc:objc_library.bzl", "objc_library")
+
+APP_INCLUDE_COPTS = [
+    "-iquotesrc/app",
+    "-iquotesrc/models",
+    "-iquotesrc/views",
+    "-iquotesrc/controllers",
+]
+
+apple_resource_group(
+    name = "Resources",
+    resources = glob(["resources/imgs/**/*.png"]) + [
+        "resources/GameContents.plist",
+    ],
+    tags = ["manual"],
+)
+
+objc_library(
+    name = "AppLib",
+    srcs = glob(
+        [
+            "src/**/*.m",
+        ],
+        exclude = ["src/app/main.m"],
+    ),
+    hdrs = glob(["src/**/*.h"]),
+    copts = APP_INCLUDE_COPTS,
+    data = [":Resources"],
+    enable_modules = True,
+    sdk_frameworks = [
+        "CoreGraphics",
+        "Foundation",
+        "GameKit",
+        "QuartzCore",
+        "SpriteKit",
+        "StoreKit",
+        "UIKit",
+    ],
+    tags = ["manual"],
+    visibility = ["//tests:__pkg__"],
+)
+
+objc_library(
+    name = "Main",
+    srcs = ["src/app/main.m"],
+    copts = APP_INCLUDE_COPTS,
+    enable_modules = True,
+    tags = ["manual"],
+    deps = [":AppLib"],
+)
+
+ios_application(
+    name = "ThisIsTheEnd",
+    app_icons = glob(["resources/Images.xcassets/AppIcon.appiconset/**"]),
+    bundle_id = "com.YungRaj.This-is-the-End",
+    families = [
+        "iphone",
+        "ipad",
+    ],
+    infoplists = ["resources/Info.plist"],
+    launch_storyboard = "resources/LaunchScreen.xib",
+    minimum_os_version = "15.0",
+    visibility = ["//tests:__pkg__"],
+    deps = [":Main"],
+)

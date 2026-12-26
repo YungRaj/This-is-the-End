@@ -1,0 +1,5 @@
+# Build and test defaults for iOS Simulator.
+test --test_output=errors
+
+# Optional local overrides (e.g., --ios_simulator_version=26.2 --ios_simulator_device="iPhone 17").
+try-import %workspace%/.bazelrc.user

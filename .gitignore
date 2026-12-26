@@ -1,5 +1,4 @@
-# OSX global filetypes
-# Created by Finder or Spotlight in directories for various OS functionality (indexing, etc)
+# macOS
 .DS_Store
 .DS_Store?
 ._*
@@ -7,3 +6,7 @@
 .LSOverride
 .Spotlight-V100
 .Trashes
+
+# Bazel
+/bazel-*
+.bazelrc.user

@@ -1,0 +1,39 @@
+load("@rules_apple//apple:ios.bzl", "ios_ui_test", "ios_unit_test")
+load("@rules_cc//cc:objc_library.bzl", "objc_library")
+
+objc_library(
+    name = "ThisIsTheEndTestsLib",
+    testonly = True,
+    srcs = ["This_is_the_End_Tests.m"],
+    copts = [
+        "-iquotesrc/app",
+        "-iquotesrc/models",
+        "-iquotesrc/views",
+        "-iquotesrc/controllers",
+    ],
+    enable_modules = True,
+    tags = ["manual"],
+    deps = ["//:AppLib"],
+)
+
+ios_unit_test(
+    name = "ThisIsTheEndTests",
+    minimum_os_version = "15.0",
+    test_host = "//:ThisIsTheEnd",
+    deps = [":ThisIsTheEndTestsLib"],
+)
+
+objc_library(
+    name = "ThisIsTheEndUITestsLib",
+    testonly = True,
+    srcs = ["This_is_the_End_UITests.m"],
+    enable_modules = True,
+    tags = ["manual"],
+)
+
+ios_ui_test(
+    name = "ThisIsTheEndUITests",
+    minimum_os_version = "15.0",
+    test_host = "//:ThisIsTheEnd",
+    deps = [":ThisIsTheEndUITestsLib"],
+)

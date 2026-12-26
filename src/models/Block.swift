@@ -5,19 +5,30 @@
 
 import SpriteKit
 
+/// Supported interactive block types in a level.
 enum BlockType: Int {
+    /// Question-mark block that spawns a randomized collectible when hit from underneath.
     case mystery
+    /// Wooden block.
     case wood
+    /// Metal block.
     case metal
+    /// Coin-dispensing block.
     case coins
 }
 
+/// An interactive block node (such as a mystery block) placed above platforms in ``GameScene``.
 class Block: SKSpriteNode {
+    /// `SKAction` key for the block activation animation.
     static let actionActivateKey = "activate"
 
+    /// The block's behavior variant.
     var type: BlockType = .mystery
+    /// `true` once the block has been hit and activated.
     var isActivated: Bool = false
 
+    /// Activates the block if not already activated, playing its animation and spawning a randomized
+    /// ``CollectableItem`` above the block with a random horizontal velocity.
     func activateBlock() {
         guard !isActivated else { return }
         isActivated = true

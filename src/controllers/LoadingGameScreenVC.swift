@@ -5,7 +5,9 @@
 
 import UIKit
 
+/// Animated firing-range loading screen displayed while transitioning from ``GameStateMenuVC`` into ``GameInstanceVC``.
 class LoadingGameScreenVC: UIViewController {
+    /// Save slot ``GameData`` to forward to ``TITEViewController/gameDataSelected`` once loading begins.
     var state: GameData?
 
     private var gameIsReady = false
@@ -52,6 +54,7 @@ class LoadingGameScreenVC: UIViewController {
         Self.frameCount = 0
     }
 
+    /// Advances the 21-frame firing-range animation (`ls1.png`–`ls21.png`), preferring `ls-iPad<N>` on iPad when present.
     private func imageWithFrameCount() -> UIImage? {
         if Self.frameCount >= 21 {
             Self.frameCount = 0
@@ -126,6 +129,7 @@ class LoadingGameScreenVC: UIViewController {
         }
     }
 
+    /// Schedules the readiness timer, stores ``state`` on ``TITEViewController``, and prepares ``GameInstanceVC``.
     private func startLoadingGame() {
         gameReadyCheckTimer = Timer.scheduledTimer(
             timeInterval: 5.0,
@@ -143,6 +147,7 @@ class LoadingGameScreenVC: UIViewController {
         gameIsReady = true
     }
 
+    /// Transitions from the loading screen into ``GameInstanceVC`` once ready.
     @objc private func checkIfGameIsReady(_ timer: Timer) {
         if gameIsReady, let game = pendingGameVC, let parentVC = parent {
             timer.invalidate()
@@ -198,6 +203,7 @@ class LoadingGameScreenVC: UIViewController {
         tapGesture = gesture
     }
 
+    /// Cancels loading when the Cancel button is tapped and flips back to ``GameStateMenuVC``.
     @objc private func tapView(_ recognizer: UITapGestureRecognizer) {
         let point = recognizer.location(in: view)
 

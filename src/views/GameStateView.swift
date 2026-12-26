@@ -5,17 +5,31 @@
 
 import UIKit
 
+/// A row card inside ``GameStateMenuVC`` displaying one of the five save slots (`GAME STATE 0`–`4`).
+///
+/// Renders either an empty slot with a **CREATE** button or a populated slot showing the world number,
+/// world preview thumbnail, **PLAY** button, and **NEW** (overwrite) button.
 class GameStateView: UIView {
+    /// The ``GameData`` save slot backing this card.
     let data: GameData
+    /// Layer displaying the `gamestate<N>.png` label.
     var stateText: CALayer?
+    /// Layer displaying the `WORLD` label when a save exists.
     var worldText: CALayer?
+    /// Layer displaying the numeric world digit when a save exists.
     var worldNum: CALayer?
+    /// Layer displaying the world background thumbnail when a save exists.
     var worldBackground: CALayer?
+    /// Button triggering save creation (`CREATE`) or overwrite (`NEW`).
     var createGame: UIButton?
+    /// Label layer inside ``createGame``.
     var createText: CALayer?
+    /// Button launching gameplay for an existing save slot (`PLAY`).
     var play: UIButton?
+    /// Label layer inside ``play``.
     var playText: CALayer?
 
+    /// Initializes a save-slot card for `data` within `frame`.
     init(frame: CGRect, gameStateData data: GameData) {
         self.data = data
         super.init(frame: frame)
@@ -27,6 +41,7 @@ class GameStateView: UIView {
         super.init(coder: coder)
     }
 
+    /// Lazily allocates sublayers and buttons if they were previously cleaned up.
     private func setUpData() {
         if stateText == nil { stateText = CALayer() }
         if worldText == nil { worldText = CALayer() }
@@ -38,6 +53,7 @@ class GameStateView: UIView {
         if playText == nil { playText = CALayer() }
     }
 
+    /// Lays out and attaches all subviews and layers reflecting ``data``'s current saved state.
     func setUpSubViews() {
         setUpData()
 
@@ -128,6 +144,7 @@ class GameStateView: UIView {
         }
     }
 
+    /// Detaches and releases all subviews and sublayers so the card can be rebuilt cleanly.
     func cleanUpView() {
         stateText?.removeFromSuperlayer()
         worldText?.removeFromSuperlayer()

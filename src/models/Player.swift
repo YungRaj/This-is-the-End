@@ -8,21 +8,36 @@ import GameKit
 import SpriteKit
 import UIKit
 
+/// Finite-state-machine states governing Storm Six's animations and transitions.
 enum PlayerState: Int {
+    /// Grounded and stationary.
     case standing
+    /// Airborne or transitioning with no active animation.
     case idle
+    /// Walking left or right without firing.
     case walking
+    /// Stationary firing animation.
     case fire
+    /// Simultaneous walking and firing (run-and-gun).
     case fireAndWalking
+    /// Mid-jump arc animation.
     case jumping
 }
 
+/// The playable protagonist (**Storm Six**), combining SpriteKit movement/combat animations,
+/// active projectile tracking, Game Center achievement reporting, and `NSSecureCoding` persistence.
 class Player: SKSpriteNode, MovingObject, BulletDelegate {
+    /// `SKAction` key for the jump sequence.
     static let actionJumpKey = "jump"
+    /// `SKAction` key for the 8-frame walk cycle.
     static let actionWalkKey = "walk"
+    /// `SKAction` key for stationary firing.
     static let actionFireKey = "fire"
+    /// `SKAction` key for the run-and-gun sequence.
     static let actionWalkAndFireKey = "walkAndFire"
+    /// `SKAction` key for returning to the default horizontal camera anchor.
     static let actionReturnToOriginalPositionKey = "returnToOriginalPosition"
+    /// `SKAction` key for the 5-frame death animation.
     static let actionDeathKey = "death"
 
     private static let highScoreKey = "highScore"
@@ -30,14 +45,21 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
     override class var supportsSecureCoding: Bool { true }
 
+    /// Weak reference to the active save slot's ``GameData``.
     weak var state: GameData?
+    /// Current animation/behavior state in the player FSM.
     var currentState: PlayerState = .standing
+    /// Highest score recorded across sessions.
     var highScore: Int64 = 0
+    /// Currently active ``Bullet`` projectiles owned by the player.
     var bullets: [Bullet] = []
+    /// `true` when the player's vertical velocity is effectively zero (grounded).
     var isStanding: Bool = false
+    /// Signals the run-and-gun loop to exit cleanly when the fire button is released.
     var shouldExitMoveAndAttack: Bool = false
     private var achievements: [Achievement] = []
 
+    /// Loads Storm Six's default standing texture from the app bundle.
     private static func defaultTexture() -> SKTexture? {
         if let path = Bundle.main.path(forResource: "stormSix_standing_1", ofType: "png"),
            let image = UIImage(contentsOfFile: path) {
@@ -46,10 +68,12 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         return SKTexture(imageNamed: "stormSix_standing_1.png")
     }
 
+    /// Creates a new ``Player`` sprite with Storm Six's standing texture.
     init() {
         super.init(texture: Self.defaultTexture(), color: .white, size: .zero)
     }
 
+    /// Decodes a persisted ``Player`` profile (`highScore` and `achievements`) via `NSSecureCoding`.
     required init?(coder decoder: NSCoder) {
         super.init(texture: Self.defaultTexture(), color: .white, size: .zero)
         highScore = decoder.decodeInt64(forKey: Self.highScoreKey)
@@ -61,16 +85,19 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         bullets = []
     }
 
+    /// Encodes `highScore` and `achievements` via `NSSecureCoding`.
     override func encode(with encoder: NSCoder) {
         encoder.encode(highScore, forKey: Self.highScoreKey)
         encoder.encode(achievements as NSArray, forKey: Self.achievementsKey)
     }
 
+    /// Returns the file path for the archived `player` profile in `NSDocumentDirectory`.
     static func filePath() -> String {
         let docs = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first ?? ""
         return (docs as NSString).appendingPathComponent("player")
     }
 
+    /// Loads the persisted ``Player`` instance from disk, or creates a fresh `"stormSix"` instance.
     static func loadPlayerInstance() -> Player {
         if let data = try? Data(contentsOf: URL(fileURLWithPath: filePath())) {
             let allowed: [AnyClass] = [Player.self, NSArray.self, NSMutableArray.self, Achievement.self]
@@ -84,17 +111,24 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         return instance
     }
 
+    /// Archives and atomically writes the player profile to disk.
     func savePlayer() {
         if let encoded = try? NSKeyedArchiver.archivedData(withRootObject: self, requiringSecureCoding: true) {
             try? encoded.write(to: URL(fileURLWithPath: Self.filePath()), options: .atomic)
         }
     }
 
+    /// Records a newly unlocked ``Achievement`` and reports all achievements to Game Center.
+    /// - Parameter achievement: The unlocked ``Achievement`` to report.
     func addAchievement(_ achievement: Achievement) {
         achievements.append(achievement)
         GKAchievement.report(achievements) { _ in }
     }
 
+    /// Per-frame update driven by ``GameScene/update(_:)``.
+    ///
+    /// Checks out-of-bounds game over, updates grounded status, applies horizontal velocity from
+    /// touch controls, transitions the 6-state FSM, and cleans up off-screen projectiles.
     func action() {
         guard let scene = self.scene as? GameScene else { return }
 
@@ -231,6 +265,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         trashBullets()
     }
 
+    /// Runs the 8-frame walking animation (`stormSix_walkP_1`–`stormSix_walkP_8`).
     func move() {
         if shouldExitMoveAndAttack || action(forKey: Self.actionWalkKey) != nil {
             return
@@ -245,6 +280,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         run(SKAction.sequence([walk, done]), withKey: Self.actionWalkKey)
     }
 
+    /// Instantiates a ``Bullet`` in front of Storm Six's weapon, adds it to the scene, and increments `shotsFired`.
     private func spawnBullet() {
         guard let parentNode = parent, let grandParent = parentNode.parent else { return }
 
@@ -268,6 +304,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         }
     }
 
+    /// Plays the stationary firing animation and spawns a ``Bullet``.
     func attack() {
         if action(forKey: Self.actionFireKey) != nil {
             return
@@ -286,6 +323,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         run(SKAction.sequence([fire1, bulletAction, fire2]), withKey: Self.actionFireKey)
     }
 
+    /// Plays the 8-frame run-and-gun animation, spawning bullets at 4 cadence points along the stride.
     func moveAndAttack() {
         if action(forKey: Self.actionWalkAndFireKey) != nil {
             return
@@ -321,6 +359,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         run(seq, withKey: Self.actionWalkAndFireKey)
     }
 
+    /// Applies an upward physics impulse, awards `+2` score, and plays the 6-frame jump animation.
     func jump() {
         if action(forKey: Self.actionJumpKey) != nil {
             return
@@ -350,6 +389,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         physicsBody?.applyImpulse(impulse)
     }
 
+    /// Plays the 5-frame death animation (`stormSix_death_1`–`stormSix_death_5`) and triggers ``GameScene/gameOver()``.
     func death() {
         guard let scene = self.scene as? GameScene else { return }
         removeAllActions()
@@ -363,10 +403,12 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         run(SKAction.sequence([anim, completion]), withKey: Self.actionDeathKey)
     }
 
+    /// Synchronizes ``currentState`` back to `.standing` or `.idle` after an animation completes.
     private func updateState() {
         currentState = isStanding ? .standing : .idle
     }
 
+    /// Removes any active ``Bullet`` nodes that have exited the visible scene bounds.
     private func trashBullets() {
         guard let sceneFrame = scene?.frame else { return }
         let offscreen = bullets.filter { !sceneFrame.contains($0.position) }
@@ -376,6 +418,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         }
     }
 
+    /// Removes `bullet` from ``bullets``.
     func removeBullet(_ bullet: Bullet) {
         bullets.removeAll { $0 === bullet }
     }

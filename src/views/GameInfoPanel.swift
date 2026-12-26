@@ -5,6 +5,7 @@
 
 import SpriteKit
 
+/// Identifies which HUD statistic a ``GameInfoPanel`` displays and observes.
 enum GameInfoPanelType: Int {
     case score
     case world
@@ -13,6 +14,7 @@ enum GameInfoPanelType: Int {
     case level
     case health
 
+    /// The `Notification.Name` observed by this panel for live updates.
     var notificationName: Notification.Name {
         switch self {
         case .coins: return .gameCoins
@@ -24,10 +26,12 @@ enum GameInfoPanelType: Int {
         }
     }
 
+    /// `true` for zero-padded displays (currently `.score` only).
     var shouldFillEmptyDigitsWithZeros: Bool {
         self == .score
     }
 
+    /// Pixel-art label texture filename for this HUD panel.
     var titleImageName: String {
         switch self {
         case .coins: return "coinsw.png"
@@ -40,12 +44,19 @@ enum GameInfoPanelType: Int {
     }
 }
 
+/// Composite SpriteKit HUD panel pairing a pixel-art title label with an auto-updating ``SKNumberNode``.
 class GameInfoPanel: SKSpriteNode {
     private let type: GameInfoPanelType
     private var titleNode: SKSpriteNode!
     private var valueNode: SKNumberNode!
     private weak var state: GameData?
 
+    /// Creates a HUD panel bound to `type` and initialized from `state`.
+    /// - Parameters:
+    ///   - type: The HUD statistic to display.
+    ///   - position: Center position in ``GameScene`` coordinates.
+    ///   - size: Total panel bounding box.
+    ///   - state: Active ``GameData`` providing the initial value.
     init(type: GameInfoPanelType, position: CGPoint, size: CGSize, state: GameData?) {
         self.type = type
         self.state = state
@@ -59,6 +70,7 @@ class GameInfoPanel: SKSpriteNode {
         super.init(coder: aDecoder)
     }
 
+    /// Reads the initial numeric value for ``type`` from ``state``.
     private func valueFromState() -> Int {
         guard let state else { return 0 }
         switch type {
@@ -71,6 +83,7 @@ class GameInfoPanel: SKSpriteNode {
         }
     }
 
+    /// Builds the title sprite and ``SKNumberNode`` and subscribes to `NotificationCenter`.
     private func setUpInfoPanel() {
         let texture = SKTexture(imageNamed: type.titleImageName)
         titleNode = SKSpriteNode(texture: texture)
@@ -101,6 +114,7 @@ class GameInfoPanel: SKSpriteNode {
         addChild(valueNode)
     }
 
+    /// Updates ``valueNode`` when the corresponding ``GameData`` property posts a notification.
     @objc private func updateValue(_ notification: Notification) {
         if notification.name == type.notificationName, let number = notification.object as? NSNumber {
             valueNode.number = number.intValue

@@ -6,7 +6,10 @@
 import SpriteKit
 import UIKit
 
+/// Hosts the `SKView` presenting ``GameScene`` and responds to pause, resume, and game-over notifications
+/// by presenting ``InterruptGameMenuVC``.
 class GameInstanceVC: UIViewController {
+    /// Convenience accessor for the controller's root `SKView`.
     var skView: SKView {
         view as! SKView
     }
@@ -24,6 +27,7 @@ class GameInstanceVC: UIViewController {
         setUpGame()
     }
 
+    /// Registers gameplay notification observers, enables multitouch, and presents ``GameScene``.
     private func setUpGame() {
         NotificationCenter.default.addObserver(
             self,
@@ -55,6 +59,7 @@ class GameInstanceVC: UIViewController {
         }
     }
 
+    /// Presents the pause ``InterruptGameMenuVC`` overlay if one is not already displayed.
     @objc private func pauseGame(_ notification: Notification) {
         guard notification.name == .gamePause, let parentVC = parent else { return }
         if parentVC.children.contains(where: { $0 is InterruptGameMenuVC }) {
@@ -71,12 +76,14 @@ class GameInstanceVC: UIViewController {
         view.window?.layer.add(transition, forKey: nil)
     }
 
+    /// Unpauses ``skView`` when ``Foundation/Notification/Name/gameResume`` is posted.
     @objc private func playGame(_ notification: Notification) {
         if notification.name == .gameResume {
             skView.isPaused = false
         }
     }
 
+    /// Presents the game-over ``InterruptGameMenuVC`` overlay if one is not already displayed.
     @objc private func gameOver(_ notification: Notification) {
         guard notification.name == .gameOver, let parentVC = parent else { return }
         if parentVC.children.contains(where: { $0 is InterruptGameMenuVC }) {

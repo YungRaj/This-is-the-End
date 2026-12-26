@@ -5,14 +5,21 @@
 
 import UIKit
 
+/// Display modes supported by ``InterruptGameMenuVC``.
 enum InterruptedGameMode: Int {
+    /// Pause menu (`Play`, `Save and Quit`, `Quit`, `Store`).
     case paused
+    /// Game over menu (`Retry`, `Quit`, `Store`).
     case gameOver
+    /// Item pickup overlay (reserved).
     case retrievedItem
+    /// Level completion overlay (reserved).
     case levelCompleted
+    /// World completion overlay (reserved).
     case worldCompleted
 }
 
+/// Modal overlay view controller displayed over ``GameInstanceVC`` when gameplay is paused or ends.
 class InterruptGameMenuVC: UIViewController {
     private let mode: InterruptedGameMode
     private var tapGesture: UITapGestureRecognizer?
@@ -22,6 +29,8 @@ class InterruptGameMenuVC: UIViewController {
     private var quit: UIButton?
     private var store: UIButton?
 
+    /// Initializes the overlay configured for `mode`.
+    /// - Parameter mode: Whether to show the pause, game-over, or completion menu.
     init(type mode: InterruptedGameMode) {
         self.mode = mode
         super.init(nibName: nil, bundle: nil)
@@ -54,6 +63,7 @@ class InterruptGameMenuVC: UIViewController {
         }
     }
 
+    /// Builds the dimmed backdrop, striped border container, and mode title graphic.
     private func setUpInterruptGame() {
         let container = UIView()
         view.isUserInteractionEnabled = true
@@ -115,6 +125,7 @@ class InterruptGameMenuVC: UIViewController {
         interruptView = container
     }
 
+    /// Lays out the Retry, Quit, and Store buttons for `.gameOver` mode.
     private func setUpGameOverMenu() {
         guard let interruptView else { return }
         if continueGame == nil { continueGame = UIButton(type: .custom) }
@@ -180,6 +191,7 @@ class InterruptGameMenuVC: UIViewController {
         }
     }
 
+    /// Lays out the Play (Resume), Save and Quit, Quit, and Store buttons for `.paused` mode.
     private func setUpPauseMenu() {
         guard let interruptView else { return }
         if continueGame == nil { continueGame = UIButton(type: .custom) }
@@ -272,6 +284,7 @@ class InterruptGameMenuVC: UIViewController {
         store = nil
     }
 
+    /// Dispatches taps on Resume, Save and Quit, Retry, or Quit depending on ``mode``.
     @objc private func tapView(_ gesture: UITapGestureRecognizer) {
         guard let interruptView else { return }
         let point = gesture.location(in: interruptView)
@@ -315,6 +328,7 @@ class InterruptGameMenuVC: UIViewController {
         }
     }
 
+    /// Tears down gameplay and this overlay, clears the active save selection, and returns to ``GameStateMenuVC``.
     private func loadGameMenu() {
         guard let parentVC = parent else { return }
 

@@ -5,9 +5,15 @@
 
 import SpriteKit
 
+/// A gravity-free projectile fired by ``Player`` that damages enemies or explodes on terrain impact.
 class Bullet: SKSpriteNode {
+    /// Delegate notified when this bullet is removed from the scene.
     weak var delegate: BulletDelegate?
 
+    /// Creates a projectile sprite with a texture-based physics body.
+    /// - Parameters:
+    ///   - name: Base image name (e.g., `"player_bullet"`).
+    ///   - size: Desired sprite dimensions in scene points.
     init(name: String, size: CGSize) {
         let texture = SKTexture(imageNamed: "\(name).png")
         super.init(texture: texture, color: .clear, size: size)
@@ -24,6 +30,9 @@ class Bullet: SKSpriteNode {
         super.init(coder: aDecoder)
     }
 
+    /// Launches the bullet from `point` in the direction of `xScale`, or explodes immediately
+    /// if the spawn point is obstructed by non-enemy geometry.
+    /// - Parameter point: Launch position in scene coordinates.
     func shoot(at point: CGPoint) {
         let body = scene?.physicsWorld.body(at: point)
 
@@ -38,6 +47,8 @@ class Bullet: SKSpriteNode {
         }
     }
 
+    /// Spawns a 6-frame explosion sprite in ``GameScene/level`` at the bullet's current position
+    /// and removes this bullet from the scene and its ``delegate``.
     func explode() {
         let deathTextures = (1...6).map { SKTexture(imageNamed: "explosion_\($0)") }
 

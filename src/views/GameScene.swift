@@ -6,23 +6,44 @@
 import SpriteKit
 import UIKit
 
+/// The primary SpriteKit gameplay scene hosting the scrolling level, physics world,
+/// Storm Six (``Player``), enemies, mystery blocks, HUD panels, and touch controls.
 class GameScene: SKScene, SKPhysicsContactDelegate {
+    /// The playable Storm Six character instance.
     var player: Player
+    /// Active save slot ``GameData`` driving HUD values and world selection.
     var state: GameData?
+    /// HUD panel displaying the zero-padded score.
     var scorePanel: GameInfoPanel?
+    /// HUD panel displaying the current world number.
     var worldPanel: GameInfoPanel?
+    /// HUD panel displaying remaining lives.
     var livesPanel: GameInfoPanel?
+    /// HUD panel displaying collected coins.
     var coinsPanel: GameInfoPanel?
+    /// HUD panel displaying player health.
     var healthPanel: GameInfoPanel?
+    /// HUD panel displaying the current level number.
     var currentLevelPanel: GameInfoPanel?
+    /// Root container node for scrolling backgrounds, platforms, blocks, enemies, and ``player``.
     var level: SKSpriteNode
+    /// Top-left pause button.
     var pauseButton: SKButton
+    /// Bottom-right left-movement button.
     var leftButton: SKButton
+    /// Bottom-right right-movement button.
     var rightButton: SKButton
+    /// Bottom-left weapon fire button.
     var fireButton: SKButton
+    /// Bottom-left jump button.
     var jumpButton: SKButton
+    /// Cached platform and block nodes used by ``checkAllCollisions(_:)``.
     var rectangles: [SKNode] = []
 
+    /// Initializes the gameplay scene, loads ``player``, and prepares the HUD/control buttons.
+    /// - Parameters:
+    ///   - size: Viewport dimensions of the presenting `SKView`.
+    ///   - state: Selected ``GameData`` save slot.
     init(size: CGSize, gameStateData state: GameData?) {
         self.state = state
         self.player = Player.loadPlayerInstance()
@@ -59,6 +80,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// Configures the level, HUD, controls, and physics world once presented in an `SKView`.
     override func didMove(to view: SKView) {
         guard let delegate = UIApplication.shared.delegate as? AppDelegate,
               let rootVC = delegate.window?.rootViewController,
@@ -73,10 +95,12 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
 
+    /// Builds the iPad layout (currently delegates to ``setUpPhoneScene()`` with proportional sizing).
     private func setUpPadScene() {
         setUpPhoneScene()
     }
 
+    /// Populates the scrolling backgrounds, platforms, mystery blocks, enemies, HUD panels, controls, and player physics.
     private func setUpPhoneScene() {
         physicsWorld.contactDelegate = self
 
@@ -262,24 +286,28 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         cleanUpGameScene()
     }
 
+    /// Re-centers the scrolling ``level`` horizontally on Storm Six after each update cycle.
     override func didFinishUpdate() {
         if let node = level.childNode(withName: "stormSix") {
             center(on: node)
         }
     }
 
+    /// Re-centers the scrolling ``level`` horizontally on Storm Six after physics simulation.
     override func didSimulatePhysics() {
         if let node = level.childNode(withName: "stormSix") {
             center(on: node)
         }
     }
 
+    /// Translates `node.parent` horizontally so `node` remains anchored at the horizontal center of the scene.
     private func center(on node: SKNode) {
         guard let parentNode = node.parent, let scene = node.scene else { return }
         let cameraPos = scene.convert(node.position, from: parentNode)
         parentNode.position = CGPoint(x: parentNode.position.x - cameraPos.x, y: parentNode.position.y)
     }
 
+    /// Per-frame game loop: pauses if backgrounded, otherwise steps ``Player/action()``.
     override func update(_ currentTime: TimeInterval) {
         let appState = UIApplication.shared.applicationState
         if appState == .background || appState == .inactive {
@@ -291,6 +319,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         player.action()
     }
 
+    /// Resolves physics contacts between the player, enemies, bullets, blocks, and collectible items.
     func didBegin(_ contact: SKPhysicsContact) {
         let catA = contact.bodyA.categoryBitMask
         let catB = contact.bodyB.categoryBitMask
@@ -358,6 +387,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
 
+    /// Updates player standing state when leaving level boundary contact.
     func didEnd(_ contact: SKPhysicsContact) {
         let catA = contact.bodyA.categoryBitMask
         let catB = contact.bodyB.categoryBitMask
@@ -373,6 +403,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
 
+    /// Triggers ``pauseGame()`` when the user releases a touch inside ``pauseButton``.
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
             let point = touch.location(in: self)
@@ -384,16 +415,19 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
 
+    /// Pauses the scene and broadcasts ``Foundation/Notification/Name/gameOver``.
     func gameOver() {
         view?.isPaused = true
         NotificationCenter.default.post(name: .gameOver, object: nil)
     }
 
+    /// Pauses the scene and broadcasts ``Foundation/Notification/Name/gamePause``.
     func pauseGame() {
         view?.isPaused = true
         NotificationCenter.default.post(name: .gamePause, object: nil)
     }
 
+    /// Stops all actions and removes child nodes before teardown.
     private func cleanUpGameScene() {
         for child in children {
             child.removeAllActions()

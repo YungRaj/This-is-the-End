@@ -6,6 +6,7 @@
 import Foundation
 import SpriteKit
 
+/// All 15 collectible badge variants available in gameplay and the in-game Store.
 enum BadgeType: Int, CaseIterable {
     case attack
     case aUpDDown
@@ -23,6 +24,7 @@ enum BadgeType: Int, CaseIterable {
     case jumpAttack
     case god
 
+    /// The PNG texture filename (without extension) representing this badge.
     var assetName: String {
         switch self {
         case .attack: return "Attack"
@@ -44,31 +46,39 @@ enum BadgeType: Int, CaseIterable {
     }
 }
 
+/// A collectible badge sprite node that can be persisted in ``GameData`` via `NSSecureCoding`.
 class Badge: SKSpriteNode, CollectableItem {
+    /// `SKAction` key used while playing the sparkle pickup animation.
     static let actionDisappearKey = "badgeDisappear"
     private static let badgeTypeKey = "badgeType"
 
+    /// The specific ``BadgeType`` represented by this node.
     var type: BadgeType
 
     override class var supportsSecureCoding: Bool { true }
 
+    /// Initializes a badge sprite with the texture corresponding to `type`.
+    /// - Parameter type: The badge variant to create.
     init(type: BadgeType) {
         self.type = type
         let texture = SKTexture(imageNamed: type.assetName)
         super.init(texture: texture, color: .clear, size: texture.size())
     }
 
+    /// Decodes a badge and its ``type`` using `NSSecureCoding`.
     required init?(coder aDecoder: NSCoder) {
         let raw = aDecoder.decodeInteger(forKey: Badge.badgeTypeKey)
         self.type = BadgeType(rawValue: raw) ?? .attack
         super.init(coder: aDecoder)
     }
 
+    /// Encodes the badge and its ``type`` using `NSSecureCoding`.
     override func encode(with aCoder: NSCoder) {
         super.encode(with: aCoder)
         aCoder.encode(type.rawValue, forKey: Badge.badgeTypeKey)
     }
 
+    /// Adds this badge to the active ``GameData``, disables physics, and plays the sparkle removal animation.
     func activate() {
         if let scene = self.scene as? GameScene {
             scene.state?.addBadge(self)

@@ -5,6 +5,7 @@
 
 import UIKit
 
+/// Settings screen view controller providing striped border chrome and Back navigation to ``MainMenuViewController``.
 class SettingsMenuVC: UIViewController {
     private var backButton = UIButton(type: .custom)
     private var tapGesture: UITapGestureRecognizer?
@@ -96,6 +97,7 @@ class SettingsMenuVC: UIViewController {
         tapGesture = gesture
     }
 
+    /// Returns to ``MainMenuViewController`` when the Back button is tapped.
     @objc private func tapView(_ recognizer: UITapGestureRecognizer) {
         let point = recognizer.location(in: view)
         if backButton.frame.contains(point), let parentVC = parent {

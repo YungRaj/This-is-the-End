@@ -6,6 +6,8 @@
 import GameKit
 import UIKit
 
+/// Animated title screen view controller presenting Play, Help, and Settings actions
+/// and initiating Game Center local-player authentication.
 class MainMenuViewController: UIViewController {
     private var updateFrameTimer: Timer?
     private var tapGesture: UITapGestureRecognizer?
@@ -64,6 +66,7 @@ class MainMenuViewController: UIViewController {
         }
     }
 
+    /// Authenticates `GKLocalPlayer.local` with Game Center and updates ``TITEViewController/gameCenterEnabled``.
     private func authenticateLocalPlayer() {
         let localPlayer = GKLocalPlayer.local
         let rootVC = parent as? TITEViewController
@@ -84,6 +87,7 @@ class MainMenuViewController: UIViewController {
         }
     }
 
+    /// Advances the 11-frame title screen animation (`mm1.png`–`mm11.png`) and returns the next frame.
     private func imageWithFrameCount() -> UIImage? {
         if Self.frameCount >= 11 {
             Self.frameCount = 0
@@ -221,6 +225,7 @@ class MainMenuViewController: UIViewController {
         updateFrameTimer = nil
     }
 
+    /// Handles taps on Play, Help, and Settings and transitions to the corresponding child controller.
     @objc private func tapView(_ recognizer: UITapGestureRecognizer) {
         let point = recognizer.location(in: view)
         guard let parentVC = parent else { return }

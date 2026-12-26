@@ -7,34 +7,60 @@ import CoreGraphics
 import Foundation
 import SpriteKit
 
+/// Target simulation frame rate in frames per second.
 let kFrameRate: CGFloat = 60.0
 
+/// Disjoint SpriteKit physics category bitmasks used for collision and contact filtering.
 struct PhysicsCategory {
+    /// The player character (Storm Six).
     static let player: UInt32 = 0x1 << 0
+    /// Static platform tiles.
     static let platform: UInt32 = 0x1 << 1
+    /// Level boundary nodes.
     static let level: UInt32 = 0x1 << 2
+    /// Enemy characters (`taserBot`, `missileBot`, `alienA`).
     static let enemy: UInt32 = 0x1 << 3
+    /// Interactive blocks such as mystery blocks.
     static let block: UInt32 = 0x1 << 4
+    /// Collectable items (`Coin`, `PowerUp`, `Badge`).
     static let item: UInt32 = 0x1 << 5
+    /// Player-fired projectiles.
     static let bullet: UInt32 = 0x1 << 6
 }
 
+/// Application-wide `NotificationCenter` event names for HUD updates and lifecycle coordination.
 extension Notification.Name {
+    /// Posted when the player state changes.
     static let gamePlayerState = Notification.Name("playerState")
+    /// Posted when ``GameData/score`` changes; `object` is an `NSNumber`.
     static let gameScore = Notification.Name("score")
+    /// Posted when ``GameData/worlds`` changes; `object` is an `NSNumber`.
     static let gameWorld = Notification.Name("world")
+    /// Posted when ``GameData/lives`` changes; `object` is an `NSNumber`.
     static let gameLives = Notification.Name("lives")
+    /// Posted when ``GameData/coins`` changes; `object` is an `NSNumber`.
     static let gameCoins = Notification.Name("coins")
+    /// Posted when ``GameData/levels`` changes; `object` is an `NSNumber`.
     static let gameLevel = Notification.Name("level")
+    /// Posted when ``GameData/health`` changes; `object` is an `NSNumber`.
     static let gameHealth = Notification.Name("health")
+    /// Posted by ``InterruptGameMenuVC`` to unpause gameplay.
     static let gameResume = Notification.Name("resumeGame")
+    /// Posted by ``GameScene`` when the player dies or falls out of bounds.
     static let gameOver = Notification.Name("gameOver")
+    /// Posted by ``GameScene`` when gameplay is paused.
     static let gamePause = Notification.Name("pauseGame")
+    /// Posted by ``InterruptGameMenuVC`` to persist the active ``GameData`` slot.
     static let gameSave = Notification.Name("saveGame")
+    /// Posted by ``AppDelegate`` when the app resigns active while on the main menu.
     static let mainMenuPauseFrame = Notification.Name("mainMenuPauseFrame")
+    /// Posted by ``AppDelegate`` when the app returns to foreground while on the main menu.
     static let mainMenuResumeFrame = Notification.Name("mainMenuResumeFrame")
 }
 
+/// Checks whether a node overlaps any platform or block rectangle in its owning ``GameScene``.
+/// - Parameter node: The SpriteKit node to test against level geometry.
+/// - Returns: `true` if `node` intersects any registered platform or block; otherwise `false`.
 func checkAllCollisions(_ node: SKNode) -> Bool {
     guard let scene = node.scene as? GameScene else {
         return false
@@ -47,6 +73,14 @@ func checkAllCollisions(_ node: SKNode) -> Bool {
     return false
 }
 
+/// Performs an axis-aligned bounding box (AABB) overlap test between two SpriteKit nodes.
+///
+/// Node `a` uses a narrowed horizontal hitbox (`±15%` of its frame width) to match Storm Six's torso,
+/// while node `b` uses its full bounding box.
+/// - Parameters:
+///   - a: The first node (typically the player).
+///   - b: The second node (typically a platform or block).
+/// - Returns: `true` if the two bounding boxes overlap; otherwise `false`.
 func checkCollision(_ a: SKNode, _ b: SKNode) -> Bool {
     let aTopLeftX = a.position.x - a.frame.size.width * 0.15
     let aTopLeftY = a.position.y + a.frame.size.height / 2
@@ -62,6 +96,8 @@ func checkCollision(_ a: SKNode, _ b: SKNode) -> Bool {
              bBottomRightY >= aTopLeftY)
 }
 
+/// Creates a randomized collectible item for mystery block drops.
+/// - Returns: A newly instantiated ``Badge``, ``PowerUp``, or ``Coin``.
 func randomItem() -> SKSpriteNode & CollectableItem {
     let total = (BadgeType.allCases.count + PowerUpType.allCases.count) * 2
     let value = Int.random(in: 0..<total)
@@ -75,16 +111,22 @@ func randomItem() -> SKSpriteNode & CollectableItem {
     }
 }
 
+/// Creates a ``PowerUp`` with a uniformly random ``PowerUpType``.
+/// - Returns: A newly instantiated ``PowerUp``.
 func randomPowerUp() -> PowerUp {
     let type = PowerUpType.allCases.randomElement() ?? .health
     return PowerUp(type: type)
 }
 
+/// Creates a ``Badge`` with a uniformly random ``BadgeType``.
+/// - Returns: A newly instantiated ``Badge``.
 func randomBadge() -> Badge {
     let type = BadgeType.allCases.randomElement() ?? .attack
     return Badge(type: type)
 }
 
+/// Creates a new animated ``Coin`` collectible.
+/// - Returns: A newly instantiated ``Coin``.
 func newCoin() -> Coin {
     return Coin()
 }

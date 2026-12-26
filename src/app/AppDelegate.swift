@@ -6,9 +6,13 @@
 import SpriteKit
 import UIKit
 
+/// Main UIKit application delegate responsible for window bootstrap, bundle resource staging,
+/// and pausing/resuming active menus or gameplay across app lifecycle transitions.
 public class AppDelegate: UIResponder, UIApplicationDelegate {
+    /// The primary application window hosting ``TITEViewController``.
     public var window: UIWindow?
 
+    /// Returns a landscape-normalized screen size unless the device is currently reported as portrait.
     private func screenSizeOrientationIndependent() -> CGSize {
         let screenSize = UIScreen.main.bounds.size
         if UIDevice.current.orientation.isPortrait {
@@ -18,10 +22,15 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
                       height: min(screenSize.width, screenSize.height))
     }
 
+    /// Walks the view controller hierarchy from ``window``'s root to find the currently active controller.
+    /// - Returns: The top-most visible or child `UIViewController`, if one exists.
     func topViewController() -> UIViewController? {
         return topViewController(withRootViewController: window?.rootViewController)
     }
 
+    /// Recursively resolves the active child or presented view controller.
+    /// - Parameter rootViewController: Starting controller in the hierarchy.
+    /// - Returns: The deepest active `UIViewController`.
     private func topViewController(withRootViewController rootViewController: UIViewController?) -> UIViewController? {
         guard let rootViewController else {
             return nil
@@ -37,6 +46,8 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
 
+    /// Copies the bundled `GameContents.plist` into a writable sandbox directory if missing or outdated.
+    /// - Parameter directory: Target search-path directory (typically `.cachesDirectory`).
     private func createWorkingPlist(into directory: FileManager.SearchPathDirectory) {
         guard let bundlePath = Bundle.main.path(forResource: "GameContents", ofType: "plist"),
               let dirPath = NSSearchPathForDirectoriesInDomains(directory, .userDomainMask, true).first else {
@@ -64,6 +75,7 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
 
+    /// Initializes the main `UIWindow`, attaches ``TITEViewController``, and stages `GameContents.plist`.
     public func application(
         _ application: UIApplication,
         willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
@@ -80,12 +92,14 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
+    /// Pauses the animated title screen timer when the app loses focus.
     public func applicationWillResignActive(_ application: UIApplication) {
         if topViewController() is MainMenuViewController {
             NotificationCenter.default.post(name: .mainMenuPauseFrame, object: nil)
         }
     }
 
+    /// Automatically pauses ``GameScene`` when the app enters the background during gameplay.
     public func applicationDidEnterBackground(_ application: UIApplication) {
         if let gameVC = topViewController() as? GameInstanceVC,
            let skView = gameVC.view as? SKView,
@@ -94,6 +108,7 @@ public class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
 
+    /// Resumes the animated title screen timer when returning to the foreground.
     public func applicationWillEnterForeground(_ application: UIApplication) {
         if topViewController() is MainMenuViewController {
             NotificationCenter.default.post(name: .mainMenuResumeFrame, object: nil)

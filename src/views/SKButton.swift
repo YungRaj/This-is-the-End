@@ -6,7 +6,12 @@
 import SpriteKit
 import UIKit
 
+/// An interactive SpriteKit button node used for on-screen gameplay controls (Left, Right, Jump, Fire, Pause).
+///
+/// Tracks pressed state via ``isSelected``, applies a visual highlight (`colorBlendFactor = 0.5`)
+/// while pressed, and safely resets on both `touchesEnded` and `touchesCancelled`.
 class SKButton: SKSpriteNode {
+    /// Icon or symbol sprite displayed centered inside the button frame.
     var contents: SKSpriteNode? {
         didSet {
             oldValue?.removeFromParent()
@@ -16,12 +21,20 @@ class SKButton: SKSpriteNode {
         }
     }
 
+    /// `true` while the button is actively pressed; darkens the button texture as visual feedback.
     var isSelected: Bool = false {
         didSet {
             colorBlendFactor = isSelected ? 0.5 : 0.0
         }
     }
 
+    /// Factory method creating a configured ``SKButton`` with background and centered child icon textures.
+    /// - Parameters:
+    ///   - texture: Background button texture.
+    ///   - size: Outer button dimensions in scene points.
+    ///   - childTexture: Foreground icon texture.
+    ///   - childSize: Foreground icon dimensions in scene points.
+    /// - Returns: A user-interaction-enabled ``SKButton``.
     static func button(
         texture: SKTexture?,
         size: CGSize,
@@ -35,6 +48,7 @@ class SKButton: SKSpriteNode {
         return button
     }
 
+    /// Marks the button selected when a touch lands inside its frame and forwards the event to `parent`.
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         if let parentNode = parent {
             for touch in touches {
@@ -48,12 +62,14 @@ class SKButton: SKSpriteNode {
         super.touchesBegan(touches, with: event)
     }
 
+    /// Clears ``isSelected`` when touches end and forwards the event to `parent`.
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         isSelected = false
         parent?.touchesEnded(touches, with: event)
         super.touchesEnded(touches, with: event)
     }
 
+    /// Clears ``isSelected`` when touches are cancelled by the system and forwards the event to `parent`.
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         isSelected = false
         parent?.touchesCancelled(touches, with: event)

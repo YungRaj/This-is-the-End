@@ -6,6 +6,7 @@
 import StoreKit
 import UIKit
 
+/// Modal slide-in Store overlay displaying a scrollable 3-column catalog of Coins, ``PowerUpType`` items, and ``BadgeType`` items.
 class StoreViewController: UIViewController {
     private var storeContents: UIScrollView?
     private var backButton = UIButton(type: .custom)
@@ -51,6 +52,7 @@ class StoreViewController: UIViewController {
         setUpPhoneView()
     }
 
+    /// Builds the striped border, Store banner, Back button, and 3-column `UIScrollView` item grid.
     private func setUpPhoneView() {
         view.backgroundColor = UIColor(white: 0.7, alpha: 1.0)
         let storeImg = Bundle.main.path(forResource: "store", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
@@ -208,6 +210,7 @@ class StoreViewController: UIViewController {
         tapGesture = gesture
     }
 
+    /// Animates the Store overlay off-screen when Back is tapped and re-enables interaction on ``GameStateMenuVC``.
     @objc private func tapView(_ recognizer: UITapGestureRecognizer) {
         let point = recognizer.location(in: view)
         if backButton.frame.contains(point) {

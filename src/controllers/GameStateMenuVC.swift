@@ -5,6 +5,7 @@
 
 import UIKit
 
+/// Save-slot selection screen displaying 5 ``GameStateView`` cards, Back navigation, and Store access.
 class GameStateMenuVC: UIViewController {
     private static let numberOfGameStates = 5
 
@@ -144,6 +145,7 @@ class GameStateMenuVC: UIViewController {
         if let line3 { view.layer.addSublayer(line3) }
     }
 
+    /// Creates or refreshes the 5 ``GameStateView`` slot cards loaded from ``GameData``.
     private func setUpGameStateViews() {
         let size = view.bounds.size
         let stateSize = CGSize(width: size.width / 1.2, height: size.height / 7)
@@ -175,6 +177,7 @@ class GameStateMenuVC: UIViewController {
         tapGesture = gesture
     }
 
+    /// Releases all subviews and border layers owned by this menu.
     func cleanUpViews() {
         cleanUpGameStateViews()
         selectGameTitle?.removeFromSuperlayer()
@@ -200,6 +203,7 @@ class GameStateMenuVC: UIViewController {
         }
     }
 
+    /// Handles taps on slot Play/Create/New buttons, Back, and Store, presenting a confirmation alert before overwriting an existing save.
     @objc private func tapView(_ recognizer: UITapGestureRecognizer) {
         let point = recognizer.location(in: view)
 

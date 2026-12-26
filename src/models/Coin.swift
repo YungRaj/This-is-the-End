@@ -5,10 +5,14 @@
 
 import SpriteKit
 
+/// An animated spinning coin collectible that increments ``GameData/coins`` when picked up.
 class Coin: SKSpriteNode, CollectableItem {
+    /// `SKAction` key for the repeating 4-frame spin animation.
     static let actionAnimationKey = "coinAnimation"
+    /// `SKAction` key for the sparkle pickup animation.
     static let actionDisappearKey = "coinDisappear"
 
+    /// Creates a coin node and starts its 4-frame spinning animation.
     init() {
         super.init(texture: nil, color: .clear, size: .zero)
         setImages()
@@ -18,12 +22,14 @@ class Coin: SKSpriteNode, CollectableItem {
         super.init(coder: aDecoder)
     }
 
+    /// Starts the repeating 4-frame spin animation (`Coin1`–`Coin4`).
     private func setImages() {
         let textures = (1...4).map { SKTexture(imageNamed: "Coin\($0)") }
         let animate = SKAction.repeatForever(SKAction.animate(with: textures, timePerFrame: 0.2))
         run(animate, withKey: Coin.actionAnimationKey)
     }
 
+    /// Increments the active game state's coin count and plays the sparkle removal animation.
     func activate() {
         if let scene = self.scene as? GameScene, let state = scene.state {
             state.coins += 1

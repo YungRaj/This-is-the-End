@@ -6,8 +6,8 @@ Play as **Storm Six**, a custom armed protagonist fighting alien and robotic ene
 
 **Completion Rate:** ~70%  
 **Platform:** iOS 15.0+ (iPhone & iPad, Landscape)  
-**Language:** Objective-C (ARC)  
-**Build System:** Bazel 8+ (Bzlmod + `rules_apple`)
+**Language:** Swift  
+**Build System:** Bazel 8+ (Bzlmod + `rules_apple` + `rules_swift`)
 
 ---
 
@@ -170,7 +170,7 @@ This-is-the-End/
 ├── .clang-tidy                     # Clang static analysis configuration
 ├── .gitignore                      # Ignores macOS metadata, /bazel-* symlinks, .bazelrc.user
 ├── BUILD.bazel                     # Root Bazel package: Resources, AppLib, Main, ThisIsTheEnd
-├── MODULE.bazel                    # Bzlmod dependencies (apple_support, rules_apple, rules_cc)
+├── MODULE.bazel                    # Bzlmod dependencies (apple_support, rules_apple, rules_swift)
 ├── MODULE.bazel.lock               # Reproducible Bzlmod lockfile
 ├── README.md
 ├── screenshots/                    # README screenshots
@@ -201,8 +201,8 @@ This-is-the-End/
 │   └── controllers/                # UIViewControllers for every screen & overlay
 └── tests/
     ├── BUILD.bazel                 # Unit test (ios_unit_test) & UI test (ios_ui_test) targets
-    ├── This_is_the_End_Tests.m     # XCTest unit test suite
-    └── This_is_the_End_UITests.m   # XCUITest end-to-end simulator playtest
+    ├── ThisIsTheEndTests.swift     # XCTest unit test suite
+    └── ThisIsTheEndUITests.swift   # XCUITest end-to-end simulator playtest
 ```
 
 ### Screen Navigation Flow
@@ -351,9 +351,9 @@ bazel test //...
 
 ### Bazel Target Architecture
 
-- **`MODULE.bazel`:** Declares `apple_support` (`2.13.0`) before `rules_cc` (`0.2.29`) so Apple's Clang/Xcode toolchains register with precedence, alongside `rules_apple` (`5.5.0`).
-- **Apple Transition Hygiene:** Internal `objc_library` and `apple_resource_group` targets (`//:Resources`, `//:AppLib`, `//:Main`, `//tests:ThisIsTheEndTestsLib`, `//tests:ThisIsTheEndUITestsLib`) are tagged `manual` so `bazel build //...` and `bazel test //...` always compile them through the `ios_application` / `ios_unit_test` / `ios_ui_test` iOS platform transitions rather than targeting macOS.
-- **Header Search Isolation:** Project subdirectories (`src/app`, `src/models`, `src/views`, `src/controllers`) are passed via `-iquote` in `copts` rather than `includes` (`-isystem`), preventing `src/models/Block.h` from shadowing the system `<Block.h>` header imported by `CoreFoundation`.
+- **`MODULE.bazel`:** Declares `apple_support` (`2.13.0`) before `rules_swift` (`4.4.0`) so Apple's Xcode/Swift toolchains register with precedence, alongside `rules_apple` (`5.5.0`).
+- **Apple Transition Hygiene:** Internal `swift_library` and `apple_resource_group` targets (`//:Resources`, `//:AppLib`, `//:Main`, `//tests:ThisIsTheEndTestsLib`, `//tests:ThisIsTheEndUITestsLib`) are tagged `manual` so `bazel build //...` and `bazel test //...` always compile them through the `ios_application` / `ios_unit_test` / `ios_ui_test` iOS platform transitions.
+- **Sequential Simulator Tests:** `.bazelrc` sets `test --local_test_jobs=1` so `ios_unit_test` and `ios_ui_test` do not collide on the same booted iOS Simulator instance.
 
 ### Troubleshooting
 
@@ -412,4 +412,4 @@ Launches the app in the iOS Simulator and exercises the full player journey:
 - [ ] **Help & Settings Content:** Add controls/gameplay instructions to `HelpMenuVC.m` and wire audio/control preferences in `SettingsMenuVC.m` to `PlayerSettings`.
 - [ ] **Level & World Completion Flows:** Implement `InterruptedGameLevelCompleted` and `InterruptedGameWorldCompleted` views in `InterruptGameMenuVC.m`.
 - [ ] **Dedicated iPad Layouts:** Customize spacing and HUD scaling for iPad aspect ratios (currently sharing the dynamically scaled phone layout).
-- [ ] **Optional Swift Migration:** Incrementally adopt Swift (`rules_swift`) alongside Objective-C if active feature development resumes.
+- [ ] **Modern Swift Concurrency & `Codable`:** Migrate remaining `NSSecureCoding` models (`GameData`, `Player`, `PlayerSettings`) to JSON `Codable` when breaking save-file compatibility is acceptable.

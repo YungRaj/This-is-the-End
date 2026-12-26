@@ -1,0 +1,346 @@
+//
+//  InterruptGameMenuVC.swift
+//  This is the End
+//
+
+import UIKit
+
+enum InterruptedGameMode: Int {
+    case paused
+    case gameOver
+    case retrievedItem
+    case levelCompleted
+    case worldCompleted
+}
+
+class InterruptGameMenuVC: UIViewController {
+    private let mode: InterruptedGameMode
+    private var tapGesture: UITapGestureRecognizer?
+    private var interruptView: UIView?
+    private var continueGame: UIButton?
+    private var saveAndQuit: UIButton?
+    private var quit: UIButton?
+    private var store: UIButton?
+
+    init(type mode: InterruptedGameMode) {
+        self.mode = mode
+        super.init(nibName: nil, bundle: nil)
+        setUpTapGesture()
+    }
+
+    required init?(coder: NSCoder) {
+        self.mode = .paused
+        super.init(coder: coder)
+    }
+
+    private func setUpTapGesture() {
+        let gesture = UITapGestureRecognizer(target: self, action: #selector(tapView(_:)))
+        gesture.cancelsTouchesInView = false
+        view.addGestureRecognizer(gesture)
+        tapGesture = gesture
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setUpInterruptGame()
+
+        switch mode {
+        case .gameOver:
+            setUpGameOverMenu()
+        case .paused:
+            setUpPauseMenu()
+        case .levelCompleted, .worldCompleted, .retrievedItem:
+            break
+        }
+    }
+
+    private func setUpInterruptGame() {
+        let container = UIView()
+        view.isUserInteractionEnabled = true
+        view.backgroundColor = UIColor(red: 0, green: 0, blue: 0, alpha: 0.5)
+        container.backgroundColor = UIColor(white: 0.5, alpha: 1.0)
+
+        let center = CGPoint(x: view.frame.width / 2, y: view.frame.height / 2)
+        let width = view.frame.width / 1.5
+        let height = view.frame.height / 1.2
+        let frame = CGRect(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
+        container.frame = frame
+
+        let borderImg = Bundle.main.path(forResource: "heightborder", ofType: "png")
+            .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+
+        let line1 = CALayer()
+        line1.contents = borderImg
+        line1.frame = CGRect(x: 0, y: 0, width: frame.width, height: frame.height / 15)
+
+        let line2 = CALayer()
+        line2.anchorPoint = .zero
+        line2.contents = borderImg
+        line2.frame = CGRect(x: frame.width, y: 0, width: frame.height, height: frame.height / 15)
+        line2.transform = CATransform3DMakeRotation(.pi / 2, 0, 0, 1)
+
+        let line3 = CALayer()
+        line3.anchorPoint = .zero
+        line3.contents = borderImg
+        line3.frame = CGRect(x: frame.width, y: frame.height, width: frame.width, height: frame.height / 15)
+        line3.transform = CATransform3DMakeRotation(.pi, 0, 0, 1)
+
+        let line4 = CALayer()
+        line4.anchorPoint = .zero
+        line4.contents = borderImg
+        line4.frame = CGRect(x: 0, y: frame.height, width: frame.height, height: frame.height / 15)
+        line4.transform = CATransform3DMakeRotation(-.pi / 2, 0, 0, 1)
+
+        container.layer.addSublayer(line2)
+        container.layer.addSublayer(line3)
+        container.layer.addSublayer(line4)
+        container.layer.addSublayer(line1)
+
+        view.addSubview(container)
+
+        let interruption = CALayer()
+        switch mode {
+        case .gameOver:
+            interruption.contents = Bundle.main.path(forResource: "gameover", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            interruption.frame = CGRect(x: frame.width / 4, y: frame.height / 5, width: frame.width / 2, height: frame.height / 4)
+        case .paused:
+            interruption.contents = Bundle.main.path(forResource: "paused", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            interruption.frame = CGRect(x: frame.width / 3, y: frame.height / 4, width: frame.width / 3, height: frame.height / 6)
+        default:
+            break
+        }
+        container.layer.addSublayer(interruption)
+        interruptView = container
+    }
+
+    private func setUpGameOverMenu() {
+        guard let interruptView else { return }
+        if continueGame == nil { continueGame = UIButton(type: .custom) }
+        if quit == nil { quit = UIButton(type: .custom) }
+        if store == nil { store = UIButton(type: .custom) }
+
+        let frame = interruptView.frame
+        let buttonImg = Bundle.main.path(forResource: "button", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+        let squareImg = Bundle.main.path(forResource: "squarebutton", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+
+        if let continueGame {
+            continueGame.setBackgroundImage(buttonImg, for: .normal)
+            continueGame.frame = CGRect(x: frame.width / 6, y: frame.height / 1.8, width: frame.width / 5, height: frame.height / 6)
+            interruptView.addSubview(continueGame)
+
+            let bf = continueGame.frame
+            let retryText = CALayer()
+            retryText.contents = Bundle.main.path(forResource: "retry", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            retryText.frame = CGRect(x: bf.width / 8, y: bf.height / 3.5, width: bf.width / 2, height: bf.height / 2.4)
+            continueGame.layer.addSublayer(retryText)
+
+            let retrySymbol = CALayer()
+            retrySymbol.contents = Bundle.main.path(forResource: "retrysymbol", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            retrySymbol.frame = CGRect(x: bf.width * 0.7, y: bf.height / 3, width: bf.width / 6, height: bf.height / 3)
+            continueGame.layer.addSublayer(retrySymbol)
+        }
+
+        if let quit {
+            quit.setBackgroundImage(buttonImg, for: .normal)
+            quit.frame = CGRect(
+                x: frame.width / 6 + frame.width / 5 + frame.width / 12,
+                y: frame.height / 1.8,
+                width: frame.width / 5,
+                height: frame.height / 6
+            )
+            interruptView.addSubview(quit)
+
+            let quitText = CALayer()
+            quitText.contents = Bundle.main.path(forResource: "quit", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            quitText.frame = CGRect(x: quit.frame.width / 6, y: quit.frame.height / 4, width: quit.frame.width / 1.5, height: quit.frame.height / 2)
+            quit.layer.addSublayer(quitText)
+        }
+
+        if let store {
+            store.frame = CGRect(
+                x: frame.width / 6 + frame.width * 2 / 5 + frame.width / 12 + frame.width / 12,
+                y: frame.height / 1.8,
+                width: frame.width / 8,
+                height: frame.height / 6
+            )
+            store.setBackgroundImage(squareImg, for: .normal)
+            interruptView.addSubview(store)
+
+            let sf = store.frame
+            let storeIcon = CALayer()
+            storeIcon.contents = Bundle.main.path(forResource: "shopsymbol", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            storeIcon.frame = CGRect(x: sf.width / 4, y: sf.height / 4, width: sf.width / 1.8, height: sf.height / 2.25)
+            store.layer.addSublayer(storeIcon)
+        }
+    }
+
+    private func setUpPauseMenu() {
+        guard let interruptView else { return }
+        if continueGame == nil { continueGame = UIButton(type: .custom) }
+        if saveAndQuit == nil { saveAndQuit = UIButton(type: .custom) }
+        if quit == nil { quit = UIButton(type: .custom) }
+        if store == nil { store = UIButton(type: .custom) }
+
+        let frame = interruptView.frame
+        let buttonImg = Bundle.main.path(forResource: "button", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+        let squareImg = Bundle.main.path(forResource: "squarebutton", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+
+        var continueFrame = CGRect.zero
+        if let continueGame {
+            continueGame.setBackgroundImage(buttonImg, for: .normal)
+            continueGame.frame = CGRect(x: frame.width / 12, y: frame.height / 2, width: frame.width / 5, height: frame.height / 6)
+            interruptView.addSubview(continueGame)
+            continueFrame = continueGame.frame
+
+            let playText = CALayer()
+            playText.contents = Bundle.main.path(forResource: "play", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            playText.frame = CGRect(x: continueFrame.width / 6, y: continueFrame.height / 3.5, width: continueFrame.width / 2, height: continueFrame.height / 2.5)
+            continueGame.layer.addSublayer(playText)
+
+            let playSymbol = CALayer()
+            playSymbol.contents = Bundle.main.path(forResource: "playsymbol", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            playSymbol.frame = CGRect(x: continueFrame.width * 0.7, y: continueFrame.height / 3, width: continueFrame.width / 4, height: continueFrame.height / 3)
+            continueGame.layer.addSublayer(playSymbol)
+        }
+
+        var saveFrame = CGRect.zero
+        if let saveAndQuit {
+            saveAndQuit.frame = CGRect(x: frame.width * 3.5 / 10, y: frame.height / 2, width: frame.width / 3.34, height: frame.height / 6)
+            saveAndQuit.setBackgroundImage(buttonImg, for: .normal)
+            interruptView.addSubview(saveAndQuit)
+            saveFrame = saveAndQuit.frame
+
+            let saveText = CALayer()
+            saveText.contents = Bundle.main.path(forResource: "saveandquit", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            saveText.frame = CGRect(x: saveFrame.width / 12, y: saveFrame.height / 4, width: saveFrame.width / 1.2, height: saveFrame.height / 2.2)
+            saveAndQuit.layer.addSublayer(saveText)
+        }
+
+        if let quit {
+            let quitX = saveFrame.origin.x + saveFrame.width + (saveFrame.origin.x - (continueFrame.origin.x + continueFrame.width))
+            quit.frame = CGRect(x: quitX, y: frame.height / 2, width: frame.width / 5, height: frame.height / 6)
+            quit.setBackgroundImage(buttonImg, for: .normal)
+            interruptView.addSubview(quit)
+
+            let qf = quit.frame
+            let quitText = CALayer()
+            quitText.contents = Bundle.main.path(forResource: "quit", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            quitText.frame = CGRect(x: qf.width / 6, y: qf.height / 4, width: qf.width / 1.5, height: qf.height / 2)
+            quit.layer.addSublayer(quitText)
+        }
+
+        if let store {
+            store.frame = CGRect(
+                x: frame.width / 2 - frame.width / 16,
+                y: frame.height / 1.25 - frame.height / 12,
+                width: frame.width / 8,
+                height: frame.height / 6
+            )
+            store.setBackgroundImage(squareImg, for: .normal)
+            interruptView.addSubview(store)
+
+            let sf = store.frame
+            let storeIcon = CALayer()
+            storeIcon.contents = Bundle.main.path(forResource: "shopsymbol", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            storeIcon.frame = CGRect(x: sf.width / 4, y: sf.height / 4, width: sf.width / 1.8, height: sf.height / 2.25)
+            store.layer.addSublayer(storeIcon)
+        }
+    }
+
+    private func cleanUpPauseMenu() {
+        interruptView?.removeFromSuperview()
+        continueGame?.removeFromSuperview()
+        saveAndQuit?.removeFromSuperview()
+        quit?.removeFromSuperview()
+        store?.removeFromSuperview()
+
+        interruptView = nil
+        continueGame = nil
+        saveAndQuit = nil
+        quit = nil
+        store = nil
+    }
+
+    @objc private func tapView(_ gesture: UITapGestureRecognizer) {
+        guard let interruptView else { return }
+        let point = gesture.location(in: interruptView)
+
+        if mode == .paused {
+            if let continueGame, continueGame.frame.contains(point) {
+                let transition = CATransition()
+                transition.duration = 0.5
+                transition.type = .fade
+                view.window?.layer.add(transition, forKey: nil)
+
+                view.removeFromSuperview()
+                removeFromParent()
+
+                NotificationCenter.default.post(name: .gameResume, object: nil)
+            } else if let saveAndQuit, saveAndQuit.frame.contains(point) {
+                NotificationCenter.default.post(name: .gameSave, object: nil)
+                loadGameMenu()
+            } else if let quit, quit.frame.contains(point) {
+                loadGameMenu()
+            }
+        } else if mode == .gameOver {
+            if let continueGame, continueGame.frame.contains(point), let parentVC = parent {
+                let gameInstance = GameInstanceVC()
+                parentVC.addChild(gameInstance)
+                parentVC.view.addSubview(gameInstance.view)
+
+                let transition = CATransition()
+                transition.duration = 0.5
+                transition.type = .fade
+                view.window?.layer.add(transition, forKey: nil)
+
+                let oldChildren = Array(parentVC.children.prefix(2))
+                for child in oldChildren {
+                    child.view.removeFromSuperview()
+                    child.removeFromParent()
+                }
+            } else if let quit, quit.frame.contains(point) {
+                loadGameMenu()
+            }
+        }
+    }
+
+    private func loadGameMenu() {
+        guard let parentVC = parent else { return }
+
+        if let titeVC = parentVC as? TITEViewController {
+            titeVC.gameDataSelected = nil
+        }
+
+        let gameStateMenu = GameStateMenuVC()
+        let transition = CATransition()
+        transition.duration = 0.5
+        transition.type = .fade
+
+        let oldGameInstance = parentVC.children.first
+
+        parentVC.addChild(gameStateMenu)
+        parentVC.view.addSubview(gameStateMenu.view)
+        parentVC.view.layer.add(transition, forKey: nil)
+
+        oldGameInstance?.view.removeFromSuperview()
+        oldGameInstance?.removeFromParent()
+
+        view.removeFromSuperview()
+        removeFromParent()
+    }
+
+    deinit {
+        cleanUpPauseMenu()
+    }
+}

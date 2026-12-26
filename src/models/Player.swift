@@ -1,0 +1,382 @@
+//
+//  Player.swift
+//  This is the End
+//
+
+import Foundation
+import GameKit
+import SpriteKit
+import UIKit
+
+enum PlayerState: Int {
+    case standing
+    case idle
+    case walking
+    case fire
+    case fireAndWalking
+    case jumping
+}
+
+class Player: SKSpriteNode, MovingObject, BulletDelegate {
+    static let actionJumpKey = "jump"
+    static let actionWalkKey = "walk"
+    static let actionFireKey = "fire"
+    static let actionWalkAndFireKey = "walkAndFire"
+    static let actionReturnToOriginalPositionKey = "returnToOriginalPosition"
+    static let actionDeathKey = "death"
+
+    private static let highScoreKey = "highScore"
+    private static let achievementsKey = "achievements"
+
+    override class var supportsSecureCoding: Bool { true }
+
+    weak var state: GameData?
+    var currentState: PlayerState = .standing
+    var highScore: Int64 = 0
+    var bullets: [Bullet] = []
+    var isStanding: Bool = false
+    var shouldExitMoveAndAttack: Bool = false
+    private var achievements: [Achievement] = []
+
+    private static func defaultTexture() -> SKTexture? {
+        if let path = Bundle.main.path(forResource: "stormSix_standing_1", ofType: "png"),
+           let image = UIImage(contentsOfFile: path) {
+            return SKTexture(image: image)
+        }
+        return SKTexture(imageNamed: "stormSix_standing_1.png")
+    }
+
+    init() {
+        super.init(texture: Self.defaultTexture(), color: .white, size: .zero)
+    }
+
+    required init?(coder decoder: NSCoder) {
+        super.init(texture: Self.defaultTexture(), color: .white, size: .zero)
+        highScore = decoder.decodeInt64(forKey: Self.highScoreKey)
+        let decoded = decoder.decodeObject(
+            of: [NSArray.self, NSMutableArray.self, Achievement.self],
+            forKey: Self.achievementsKey
+        ) as? [Achievement]
+        achievements = decoded ?? []
+        bullets = []
+    }
+
+    override func encode(with encoder: NSCoder) {
+        encoder.encode(highScore, forKey: Self.highScoreKey)
+        encoder.encode(achievements as NSArray, forKey: Self.achievementsKey)
+    }
+
+    static func filePath() -> String {
+        let docs = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first ?? ""
+        return (docs as NSString).appendingPathComponent("player")
+    }
+
+    static func loadPlayerInstance() -> Player {
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: filePath())) {
+            let allowed: [AnyClass] = [Player.self, NSArray.self, NSMutableArray.self, Achievement.self]
+            if let decoded = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: allowed, from: data) as? Player {
+                decoded.name = "stormSix"
+                return decoded
+            }
+        }
+        let instance = Player()
+        instance.name = "stormSix"
+        return instance
+    }
+
+    func savePlayer() {
+        if let encoded = try? NSKeyedArchiver.archivedData(withRootObject: self, requiringSecureCoding: true) {
+            try? encoded.write(to: URL(fileURLWithPath: Self.filePath()), options: .atomic)
+        }
+    }
+
+    func addAchievement(_ achievement: Achievement) {
+        achievements.append(achievement)
+        GKAchievement.report(achievements) { _ in }
+    }
+
+    func action() {
+        guard let scene = self.scene as? GameScene else { return }
+
+        if !intersects(scene) {
+            scene.gameOver()
+        }
+
+        let playerVelocityY = physicsBody?.velocity.dy ?? 0
+
+        if !(abs(playerVelocityY) > 0.000005) {
+            isStanding = true
+            if currentState == .idle {
+                currentState = .standing
+            }
+        } else if playerVelocityY != 0 {
+            isStanding = false
+            if currentState == .standing {
+                currentState = .idle
+            }
+        }
+
+        let isRightSelected = scene.rightButton.isSelected
+        let isLeftSelected = scene.leftButton.isSelected
+        let currentXScale = xScale
+
+        if isRightSelected && !isLeftSelected {
+            if currentXScale != 1.0 {
+                xScale = 1.0
+            } else {
+                let velocity = CGVector(dx: size.width * (18 * kFrameRate / 667), dy: playerVelocityY)
+                physicsBody?.velocity = checkAllCollisions(self) ? CGVector(dx: 0, dy: playerVelocityY) : velocity
+            }
+        } else if isLeftSelected && !isRightSelected {
+            if currentXScale != -1.0 {
+                xScale = -1.0
+            } else {
+                let velocity = CGVector(dx: -size.width * (18 * kFrameRate / 667), dy: playerVelocityY)
+                physicsBody?.velocity = checkAllCollisions(self) ? CGVector(dx: 0, dy: playerVelocityY) : velocity
+            }
+        } else if !isLeftSelected && !isRightSelected {
+            physicsBody?.velocity = CGVector(dx: 0, dy: playerVelocityY)
+        }
+
+        let wantsToMove = isLeftSelected != isRightSelected
+        let fire = scene.fireButton.isSelected
+        let jump = scene.jumpButton.isSelected
+        let standing = isStanding
+
+        switch currentState {
+        case .standing:
+            if wantsToMove && fire {
+                moveAndAttack()
+                currentState = .fireAndWalking
+            } else if wantsToMove {
+                move()
+                currentState = .walking
+            } else if fire {
+                attack()
+                currentState = .fire
+            } else if jump {
+                self.jump()
+                currentState = .jumping
+            }
+
+        case .idle:
+            if wantsToMove && fire {
+                moveAndAttack()
+                currentState = .fireAndWalking
+            } else if wantsToMove {
+                move()
+                currentState = .walking
+            } else if !wantsToMove && !fire {
+                texture = SKTexture(imageNamed: "stormSix_standing_1.png")
+            } else if fire {
+                attack()
+                currentState = .fire
+            }
+
+        case .fire:
+            if wantsToMove && fire {
+                moveAndAttack()
+                currentState = .fireAndWalking
+            } else if wantsToMove && !fire {
+                move()
+                currentState = .walking
+            } else if jump && standing && !fire {
+                self.jump()
+                currentState = .jumping
+            }
+
+        case .fireAndWalking:
+            if !wantsToMove && fire {
+                attack()
+                currentState = .fire
+            } else if wantsToMove && !fire {
+                shouldExitMoveAndAttack = true
+                move()
+                currentState = .walking
+            } else if !wantsToMove && !fire {
+                removeAction(forKey: Self.actionWalkAndFireKey)
+                updateState()
+                texture = SKTexture(imageNamed: "stormSix_standing_1.png")
+            } else if jump && standing {
+                self.jump()
+                currentState = .jumping
+            }
+
+        case .walking:
+            if wantsToMove && fire {
+                moveAndAttack()
+                currentState = .fireAndWalking
+            } else if !wantsToMove && fire {
+                attack()
+                currentState = .fire
+            } else if !wantsToMove && !fire {
+                removeAction(forKey: Self.actionWalkKey)
+                updateState()
+                texture = SKTexture(imageNamed: "stormSix_standing_1.png")
+            } else if jump && standing {
+                self.jump()
+                currentState = .jumping
+            }
+
+        case .jumping:
+            if wantsToMove && fire {
+                moveAndAttack()
+                currentState = .fireAndWalking
+            } else if !wantsToMove && fire {
+                attack()
+                currentState = .fire
+            }
+        }
+
+        trashBullets()
+    }
+
+    func move() {
+        if shouldExitMoveAndAttack || action(forKey: Self.actionWalkKey) != nil {
+            return
+        }
+        removeAllActions()
+
+        let walkTextures = (1...8).map { SKTexture(imageNamed: "stormSix_walkP_\($0)") }
+        let walk = SKAction.animate(with: walkTextures, timePerFrame: 0.2)
+        let done = SKAction.run { [weak self] in
+            self?.updateState()
+        }
+        run(SKAction.sequence([walk, done]), withKey: Self.actionWalkKey)
+    }
+
+    private func spawnBullet() {
+        guard let parentNode = parent, let grandParent = parentNode.parent else { return }
+
+        let bullet = Bullet(name: "player_bullet", size: CGSize(width: size.height / 4, height: size.height / 6))
+        bullet.delegate = self
+        bullet.xScale = xScale
+        let mask = PhysicsCategory.platform | PhysicsCategory.enemy | PhysicsCategory.player | PhysicsCategory.block
+        bullet.physicsBody?.categoryBitMask = PhysicsCategory.bullet
+        bullet.physicsBody?.collisionBitMask = mask
+        bullet.physicsBody?.contactTestBitMask = mask
+
+        let rawPoint = CGPoint(x: position.x + (xScale * size.width * 0.35), y: position.y)
+        let shootPoint = parentNode.convert(rawPoint, to: grandParent)
+
+        bullets.append(bullet)
+        grandParent.addChild(bullet)
+        bullet.shoot(at: shootPoint)
+
+        if let state {
+            state.shotsFired += 1
+        }
+    }
+
+    func attack() {
+        if action(forKey: Self.actionFireKey) != nil {
+            return
+        }
+        removeAllActions()
+
+        let fireTextures = (1...2).map { SKTexture(imageNamed: "stormSix_standing_\($0)") }
+        let bulletAction = SKAction.run { [weak self] in
+            self?.spawnBullet()
+        }
+        let fire1 = SKAction.animate(with: fireTextures, timePerFrame: 0.2)
+        let fire2 = SKAction.run { [weak self] in
+            self?.texture = SKTexture(imageNamed: "stormSix_standing_1.png")
+            self?.updateState()
+        }
+        run(SKAction.sequence([fire1, bulletAction, fire2]), withKey: Self.actionFireKey)
+    }
+
+    func moveAndAttack() {
+        if action(forKey: Self.actionWalkAndFireKey) != nil {
+            return
+        }
+        removeAllActions()
+        shouldExitMoveAndAttack = false
+
+        let bulletAction = SKAction.run { [weak self] in
+            guard let self else { return }
+            self.spawnBullet()
+            if self.shouldExitMoveAndAttack {
+                self.removeAction(forKey: Self.actionWalkAndFireKey)
+                self.shouldExitMoveAndAttack = false
+                self.updateState()
+            }
+        }
+
+        let fw1 = SKAction.animate(with: [SKTexture(imageNamed: "stormSix_walkP_shoot_1")], timePerFrame: 0.2)
+        let fw2 = SKAction.animate(
+            with: (2...3).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: 0.2)
+        let fw3 = SKAction.animate(
+            with: (4...5).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: 0.2)
+        let fw4 = SKAction.animate(
+            with: (6...7).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: 0.2)
+        let fw5 = SKAction.animate(with: [SKTexture(imageNamed: "stormSix_walkP_shoot_8")], timePerFrame: 0.2)
+        let fw6 = SKAction.run { [weak self] in
+            self?.updateState()
+        }
+
+        let seq = SKAction.sequence([
+            fw1, bulletAction, fw2, bulletAction, fw3, bulletAction, fw4, bulletAction, fw5, fw6,
+        ])
+        run(seq, withKey: Self.actionWalkAndFireKey)
+    }
+
+    func jump() {
+        if action(forKey: Self.actionJumpKey) != nil {
+            return
+        }
+        removeAllActions()
+
+        if let state {
+            state.score += 2
+        }
+
+        guard let scene = self.scene as? GameScene else { return }
+        let impulse = CGVector(dx: 0, dy: scene.size.height / 1.5)
+
+        let startJump = (1...2).map { SKTexture(imageNamed: "stormSix_jumpingP_\($0)") }
+        let midJump = [SKTexture(imageNamed: "stormSix_jumpingP_3")]
+        let endJump = (4...6).map { SKTexture(imageNamed: "stormSix_jumpingP_\($0)") }
+
+        let start = SKAction.animate(with: startJump, timePerFrame: 0.2)
+        let mid = SKAction.animate(with: midJump, timePerFrame: 0.8)
+        let end = SKAction.animate(with: endJump, timePerFrame: 0.2)
+        let finish = SKAction.run { [weak self] in
+            self?.texture = SKTexture(imageNamed: "stormSix_standing_1.png")
+            self?.updateState()
+        }
+
+        run(SKAction.sequence([start, mid, end, finish]), withKey: Self.actionJumpKey)
+        physicsBody?.applyImpulse(impulse)
+    }
+
+    func death() {
+        guard let scene = self.scene as? GameScene else { return }
+        removeAllActions()
+        physicsBody?.isDynamic = true
+
+        let deathTextures = (1...5).map { SKTexture(imageNamed: "stormSix_death_\($0)") }
+        let anim = SKAction.animate(with: deathTextures, timePerFrame: 0.2)
+        let completion = SKAction.run { [weak scene] in
+            scene?.gameOver()
+        }
+        run(SKAction.sequence([anim, completion]), withKey: Self.actionDeathKey)
+    }
+
+    private func updateState() {
+        currentState = isStanding ? .standing : .idle
+    }
+
+    private func trashBullets() {
+        guard let sceneFrame = scene?.frame else { return }
+        let offscreen = bullets.filter { !sceneFrame.contains($0.position) }
+        for bullet in offscreen {
+            bullet.removeFromParent()
+            bullet.delegate?.removeBullet(bullet)
+        }
+    }
+
+    func removeBullet(_ bullet: Bullet) {
+        bullets.removeAll { $0 === bullet }
+    }
+}

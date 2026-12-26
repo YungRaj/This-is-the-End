@@ -3,7 +3,7 @@ module(
     version = "1.0.0",
 )
 
-# apple_support must be declared before rules_cc so Apple toolchains take precedence.
+# apple_support must be declared before rules_cc/rules_swift so Apple toolchains take precedence.
 bazel_dep(name = "apple_support", version = "2.13.0")
 bazel_dep(name = "rules_apple", version = "5.5.0")
-bazel_dep(name = "rules_cc", version = "0.2.29")
+bazel_dep(name = "rules_swift", version = "4.4.0")

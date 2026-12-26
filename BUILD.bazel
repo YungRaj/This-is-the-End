@@ -1,13 +1,6 @@
 load("@rules_apple//apple:ios.bzl", "ios_application")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
-load("@rules_cc//cc:objc_library.bzl", "objc_library")
-
-APP_INCLUDE_COPTS = [
-    "-iquotesrc/app",
-    "-iquotesrc/models",
-    "-iquotesrc/views",
-    "-iquotesrc/controllers",
-]
+load("@rules_swift//swift:swift.bzl", "swift_library")
 
 apple_resource_group(
     name = "Resources",
@@ -17,36 +10,22 @@ apple_resource_group(
     tags = ["manual"],
 )
 
-objc_library(
+swift_library(
     name = "AppLib",
     srcs = glob(
-        [
-            "src/**/*.m",
-        ],
-        exclude = ["src/app/main.m"],
+        ["src/**/*.swift"],
+        exclude = ["src/app/main.swift"],
     ),
-    hdrs = glob(["src/**/*.h"]),
-    copts = APP_INCLUDE_COPTS,
     data = [":Resources"],
-    enable_modules = True,
-    sdk_frameworks = [
-        "CoreGraphics",
-        "Foundation",
-        "GameKit",
-        "QuartzCore",
-        "SpriteKit",
-        "StoreKit",
-        "UIKit",
-    ],
+    module_name = "AppLib",
     tags = ["manual"],
     visibility = ["//tests:__pkg__"],
 )
 
-objc_library(
+swift_library(
     name = "Main",
-    srcs = ["src/app/main.m"],
-    copts = APP_INCLUDE_COPTS,
-    enable_modules = True,
+    srcs = ["src/app/main.swift"],
+    module_name = "Main",
     tags = ["manual"],
     deps = [":AppLib"],
 )

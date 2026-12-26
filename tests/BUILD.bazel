@@ -1,17 +1,11 @@
 load("@rules_apple//apple:ios.bzl", "ios_ui_test", "ios_unit_test")
-load("@rules_cc//cc:objc_library.bzl", "objc_library")
+load("@rules_swift//swift:swift.bzl", "swift_library")
 
-objc_library(
+swift_library(
     name = "ThisIsTheEndTestsLib",
     testonly = True,
-    srcs = ["This_is_the_End_Tests.m"],
-    copts = [
-        "-iquotesrc/app",
-        "-iquotesrc/models",
-        "-iquotesrc/views",
-        "-iquotesrc/controllers",
-    ],
-    enable_modules = True,
+    srcs = ["ThisIsTheEndTests.swift"],
+    module_name = "ThisIsTheEndTestsLib",
     tags = ["manual"],
     deps = ["//:AppLib"],
 )
@@ -23,11 +17,11 @@ ios_unit_test(
     deps = [":ThisIsTheEndTestsLib"],
 )
 
-objc_library(
+swift_library(
     name = "ThisIsTheEndUITestsLib",
     testonly = True,
-    srcs = ["This_is_the_End_UITests.m"],
-    enable_modules = True,
+    srcs = ["ThisIsTheEndUITests.swift"],
+    module_name = "ThisIsTheEndUITestsLib",
     tags = ["manual"],
 )
 

@@ -12,37 +12,45 @@ B 10 1 wood 1
 E 13 1 missileBot
 J 15 1
 
-# === ACT 2: High Security Deck (row 7 over row 0 = 6 tiles open!) ===
+# === ACT 2: High Security Deck with Floor Breach (row 7 over row 0 = 6 tiles open!) ===
 P 18 7 12
 B 22 13 mystery 2
 E 24 8 alienA
 E 27 8 taserBot
-P 18 0 16
-H 22 1 2
-B 26 1 metal 1
-E 29 1 missileBot
+P 18 0 7
+H 20 1 2
+C 25 3 1
+P 26 0 8
+B 28 1 metal 1
+E 30 1 missileBot
 E 32 1 alienA
 
-# === ACT 3: Crumbling Reactor Span & Hover Lifts (row 7 over row 0 = 6 tiles open!) ===
-F 35 0 3
+# === ACT 3: Crumbling Span -> Gapped Ferry -> Gapped Lift (row 7 over row 0 = 6 tiles open!) ===
+F 34 0 2
+P 36 0 2
 M 39 0 2 4 0 3.2
 C 41 3 3
-M 46 1 2 0 6 3.2
+M 47 1 2 0 6 3.2
 P 50 7 10
 B 54 13 coins 2
 E 56 8 alienA
-P 50 0 14
-H 54 1 2
+P 50 0 6
+H 52 1 1
+C 56 3 1
+P 57 0 7
 E 59 1 missileBot
+E 61 1 taserBot
 
-# === ACT 4: Command Checkpoint & Armory ===
+# === ACT 4: Command Checkpoint, Armory & Gapped Ferry ===
 P 66 0 16
 CHECKPOINT 68 1
 B 72 6 mystery 2
 B 75 6 coins 2
 C 73 3 4
-F 83 0 3
-M 87 0 2 4 0 3.2
+E 78 1 alienA
+F 82 0 2
+P 84 0 2
+M 87 0 2 3 0 3.0
 C 89 3 3
 
 # === ACT 5: Final Villain V Showdown (row 7 side balconies over row 0 = 6 tiles open!) ===
@@ -50,7 +58,7 @@ P 94 0 34
 P 100 7 6
 P 112 7 6
 J 97 1
-J 118 1
+J 110 1
 B 102 13 mystery 1
 B 114 13 mystery 1
 C 102 9 2
@@ -58,3 +66,10 @@ C 114 9 2
 E 102 8 alienA
 E 114 8 missileBot
 BOSS 109 1
+
+# === World-themed enemies: Desert predators ===
+E 21 1 desertVulture
+E 31 1 sandWorm
+E 60 1 desertVulture
+E 72 1 sandWorm
+E 104 1 desertVulture

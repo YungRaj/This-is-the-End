@@ -4,13 +4,15 @@ T REACTOR CORE
 SPAWN 1 2
 GOAL 122 2
 
-# === ACT 1: Reactor Entrance & Destructible Bunkers ===
-P 0 0 18
+# === ACT 1: Reactor Entrance, Coolant Pit & Destructible Bunkers ===
+P 0 0 9
 B 4 6 mystery 1
-H 7 1 1
-B 10 1 wood 1
-H 12 1 1
-E 14 1 taserBot
+H 5 1 1
+C 9 3 1
+P 10 0 8
+E 12 1 taserBot
+B 13 1 wood 1
+H 15 1 1
 B 15 6 coins 2
 J 17 1
 
@@ -24,31 +26,36 @@ P 20 0 16
 H 23 1 1
 B 26 1 metal 1
 E 28 1 missileBot
+H 31 1 1
 E 33 1 taserBot
 
-# === ACT 3: Crumbling Reactor Catwalks (flush at row 0) & Lifts ===
-F 37 0 3
+# === ACT 3: Crumbling Catwalk -> Gapped Ferry -> Gapped Lift (timed jumps!) ===
+F 36 0 2
+P 38 0 2
 C 38 3 2
 M 41 0 2 4 0 3.4
 C 43 3 3
-M 48 1 2 0 6 3.2
-C 48 9 2
+M 49 1 2 0 6 3.2
+C 49 9 2
 P 52 7 9
 B 55 13 mystery 1
 E 56 8 alienA
 P 52 0 14
 H 55 1 2
+E 58 1 alienA
 E 60 1 taserBot
 E 63 1 missileBot
 
-# === ACT 4: Checkpoint & Pre-Boss Armory ===
+# === ACT 4: Checkpoint, Pre-Boss Armory & Gapped Ferry ===
 P 68 0 15
 CHECKPOINT 70 1
 B 73 6 mystery 2
 B 76 6 coins 2
 C 74 3 4
-F 84 0 3
-M 88 0 2 4 0 3.5
+E 79 1 alienA
+F 83 0 2
+P 85 0 2
+M 88 0 2 3 0 3.3
 C 90 3 3
 
 # === ACT 5: Villain V Boss Arena (row 7 side balconies over row 0 = 6 tiles open!) ===
@@ -56,10 +63,16 @@ P 95 0 33
 P 101 7 6
 P 111 7 6
 J 98 1
-J 118 1
+J 109 1
 B 103 13 mystery 1
 B 113 13 coins 2
 C 103 9 2
 C 113 9 2
 E 103 8 taserBot
+E 113 8 alienA
 BOSS 110 1
+
+# === World-themed enemies: Neon City security forces ===
+E 12 1 securityDrone
+E 58 1 securityDrone
+E 76 1 sentryTurret

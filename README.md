@@ -114,7 +114,7 @@ SpriteKit physics categories are defined in `src/app/GameAPI.h` using disjoint b
 | `playerMask` | `0x1 << 0` | `Player` (Storm Six) |
 | `platformMask` | `0x1 << 1` | `Platform` tiles |
 | `levelMask` | `0x1 << 2` | Level boundary nodes |
-| `enemyMask` | `0x1 << 3` | `Enemy` instances (`taserBot`, `missileBot`, `alienA`) |
+| `enemyMask` | `0x1 << 3` | `Enemy` instances (all `EnemyKind`s) |
 | `blockMask` | `0x1 << 4` | Interactive `Block` nodes (mystery blocks) |
 | `itemMask` | `0x1 << 5` | Collectable items (`Coin`, `PowerUp`, `Badge`) |
 | `bulletMask` | `0x1 << 6` | Player projectiles (`Bullet`) |
@@ -185,7 +185,7 @@ This-is-the-End/
 │       ├── badges/                 # 15 badge icons
 │       ├── blocks/                 # Mystery block idle & activation frames (1–3)
 │       ├── buttons/                # UI buttons, arrows, pause/play/retry/shop symbols, borders
-│       ├── char/                   # Enemies (alienA, missileBot, taserBot), Storm Six, villain
+│       ├── char/                   # Enemies (incl. world-themed drone/turret/yeti/crawler/vulture/sandworm), Storm Six, villain
 │       ├── gameStateMenu/          # Save slot labels (gamestate0–4)
 │       ├── gameText/               # HUD labels (coinsw, healthw, levelw, livesw, scorew, worldw)
 │       ├── loadingScreen/          # 21-frame firing-range animation (ls1–21)

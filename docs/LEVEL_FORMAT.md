@@ -118,6 +118,13 @@ M <col> <row> <length> <dxTiles> <dyTiles> <periodSec>
 ```
 Spawns a cyan-trimmed hover platform of width `<length>` tiles at `(col, row)` that oscillates smoothly by `(<dxTiles>, <dyTiles>)` with round-trip duration `<periodSec>` seconds.
 
+Motion is deterministic, like the sine-table platforms in SNES games: at gameplay time `t` the platform sits at `origin + travel * (1 - cos(2πt / period)) / 2`, so it eases in and out at both turning points and its position at any future moment is known exactly. Riders are carried along, and the player can jump from a platform at any time (including off a rising lift).
+
+**Design rules for fair ferries:**
+- Always put a **solid `P` pier** (at least 2 tiles) before a ferry. Never make the player wait for a ferry while standing on a crumbling `F` bridge.
+- A 1-tile gap between a pier and a ferry's closest point makes a timed jump. A ferry that docks flush lets the player simply walk on.
+- Never place a `J` jump pad just before the `GOAL` portal. The launch carries the player over the portal.
+
 ### 8. Floor Hazard / Laser Spikes (`H`)
 ```text
 H <col> <row> [length=1]
@@ -151,6 +158,19 @@ Supported `<kind>` values:
 - `taserBot` — Medium-speed patrol bot that fires fast electric bolts.
 - `missileBot` — Heavy slow patrol bot with a 5-frame firing telegraph and explosive missiles.
 - `alienA` — Fast alien patrol enemy firing plasma projectiles.
+
+World-themed enemies (place each only in its own world so the cast matches the setting):
+
+| World | Kind | Behavior |
+| :--- | :--- | :--- |
+| 1 — Neon City | `securityDrone` | Police drone. Takes off from its marker, hovers on a sine wave, flashes red, then dive-bombs Storm Six when he passes underneath. Flies through terrain. 1 HP. |
+| 1 — Neon City | `sentryTurret` | Stationary rooftop gun. Telegraphs, then fires a 3-shot burst along its line of sight. Armored: 4 HP, and a stomp only deals 1 damage. |
+| 2 — Frozen Peaks | `frostYeti` | Crouches, then leaps at the player in big arcs (small hops when idle). Never hops into a pit. 3 HP. |
+| 2 — Frozen Peaks | `iceCrawler` | Slow icicle-shelled crawler that charges when close. **Spiked: stomping it hurts the player**, so it must be shot. 3 HP. |
+| 3 — Desert | `desertVulture` | Same dive-bomb pattern as the drone, but faster and tougher (2 HP). |
+| 3 — Desert | `sandWorm` | Hides as an intangible sand mound (can't be hit or touched). When the player is within ~2 tiles it rumbles, erupts (damaging and shootable) for ~1.3 s, then burrows again. 3 HP. |
+
+Enemy sprites are sized from their art's true aspect ratio (`EnemySpec.heightScreenFraction` sets the height), so artwork is never squashed or stretched. Flyers use their `E` row as a takeoff marker, so the row still needs a solid floor beneath it.
 
 ---
 

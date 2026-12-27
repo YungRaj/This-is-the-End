@@ -158,6 +158,21 @@ enum EnemyKind: String, CaseIterable {
     case missileBot
     case alienA
     case bossV
+    // World 1 — Neon City
+    /// Police surveillance drone that hovers on a sine wave and dive-bombs the player.
+    case securityDrone
+    /// Rooftop security gun that fires 3-shot bursts down long corridors.
+    case sentryTurret
+    // World 2 — Frozen Peaks
+    /// Snow beast that hops toward the player in big arcs.
+    case frostYeti
+    /// Icicle-shelled crawler: stomping it hurts, so it must be shot.
+    case iceCrawler
+    // World 3 — Desert
+    /// Scavenger bird that circles overhead, then swoops at the player.
+    case desertVulture
+    /// Lurks under the sand and erupts when the player walks over it.
+    case sandWorm
 }
 
 /// Entry in the `x`-sorted enemy spawn table (`E <col> <row> <kind>`).

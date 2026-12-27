@@ -37,7 +37,19 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
     /// Active respawn point in ``level`` coordinates (starts at `playerSpawn`, updated by checkpoints).
     private var activeCheckpointPos: CGPoint = .zero
     /// Moving hover platforms tracked each frame so Storm Six rides them smoothly.
-    private var movingPlatformTrackers: [(node: SKSpriteNode, lastPos: CGPoint)] = []
+    private var movingPlatformTrackers: [MovingPlatformTracker] = []
+    /// Gameplay clock (seconds) driving every moving platform's deterministic motion curve.
+    private var platformClock: TimeInterval = 0
+    private var demoTarget: DemoTarget?
+    private var demoJumpVy: CGFloat = 0
+    private var demoFramesSinceJump: Int = 99
+    private var demoPrevVy: CGFloat = 0
+    private var demoTraceFrame: Int = 0
+    private var demoMeasuredGravity: CGFloat = 0
+    private var demoPrevAirborne = false
+    private var demoFrameDt: TimeInterval = 0
+    private var demoLastProgressX: CGFloat = -999
+    private var demoStuckFrames: Int = 0
     /// Current rapid-kill combo multiplier (`1x`..`5x`).
     private var comboCount: Int = 0
     /// Remaining seconds before the kill combo resets.
@@ -337,8 +349,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         movingTex.filteringMode = .nearest
         for mp in loaded.movingPlatforms {
             let mpWidth = tileSize.width * CGFloat(mp.length)
-            let mpSize = CGSize(width: mpWidth, height: tileSize.height * 0.9)
+            let mpSize = CGSize(width: mpWidth, height: tileSize.height)
             let node = Platform(texture: movingTex)
+            node.name = Platform.movingPlatformName
             node.size = mpSize
             let startX = gridOrigin.x + (CGFloat(mp.col) + CGFloat(mp.length) * 0.5) * tileSize.width
             let startY = gridOrigin.y + (CGFloat(mp.row) + 0.5) * tileSize.height
@@ -352,16 +365,15 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             body.allowsRotation = false
             node.physicsBody = body
 
-            let dx = mp.dxTiles * tileSize.width
-            let dy = mp.dyTiles * tileSize.height
-            let half = mp.period * 0.5
-            let forward = SKAction.moveBy(x: dx, y: dy, duration: half)
-            forward.timingMode = .easeInEaseOut
-            let back = SKAction.moveBy(x: -dx, y: -dy, duration: half)
-            back.timingMode = .easeInEaseOut
-            node.run(SKAction.repeatForever(SKAction.sequence([forward, back])))
             level.addChild(node)
-            movingPlatformTrackers.append((node: node, lastPos: node.position))
+            movingPlatformTrackers.append(MovingPlatformTracker(
+                node: node,
+                origin: node.position,
+                travel: CGVector(dx: mp.dxTiles * tileSize.width, dy: mp.dyTiles * tileSize.height),
+                period: mp.period,
+                lastPos: node.position,
+                lastDelta: .zero
+            ))
         }
 
         // 4c. Floor laser-spike hazards from H directives.
@@ -643,6 +655,283 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         powerUpStatusLabel?.text = tags.joined(separator: "  •  ")
     }
 
+    // MARK: - Demo Autopilot (`--record-demo`)
+
+    /// A landing spot the autopilot is aiming for: a moving platform (by tracker index) or a static ledge.
+    private enum DemoTarget: Equatable {
+        case moving(Int)
+        case ground(top: CGFloat, left: CGFloat, right: CGFloat)
+    }
+
+    /// Predicted touchdown for a jump: seconds until landing and the x the autopilot should steer to.
+    private struct DemoLanding {
+        let time: CGFloat
+        let aimX: CGFloat
+    }
+
+    /// Gravity in points/s², measured from real free-fall frames (falls back to SpriteKit's 150 pt/m scale).
+    private var demoGravity: CGFloat { demoMeasuredGravity > 0 ? demoMeasuredGravity : abs(physicsWorld.gravity.dy) * 150 }
+
+    /// Storm Six's horizontal run speed in points/s (mirrors ``Player/action()``).
+    private var demoRunSpeed: CGFloat {
+        player.size.width * (18 * kFrameRate / 667) * (player.speedBoostTimer > 0 ? 1.28 : 1.0)
+    }
+
+    private var demoFeetY: CGFloat { player.position.y - player.size.height * 0.44 }
+    private var demoBodyHalfW: CGFloat { player.size.width * 0.16 }
+
+    /// Left/right/top of a target `tau` seconds from now (exact for moving platforms thanks to the
+    /// deterministic cosine motion curve).
+    private func demoRect(_ target: DemoTarget, after tau: CGFloat) -> (left: CGFloat, right: CGFloat, top: CGFloat) {
+        switch target {
+        case let .moving(i):
+            let tr = movingPlatformTrackers[i]
+            let p = tr.position(at: platformClock + TimeInterval(tau))
+            let hw = tr.node.size.width * 0.5
+            return (p.x - hw, p.x + hw, p.y + tr.node.size.height * 0.5)
+        case let .ground(top, left, right):
+            return (left, right, top)
+        }
+    }
+
+    /// Simulates a ballistic arc from (`x0`, `feet0`) with vertical speed `vy0` and full air control,
+    /// and returns where/when Storm Six can safely touch down on `target` (or `nil` if he can't).
+    private func demoSolveLanding(x0: CGFloat, feet0: CGFloat, vy0: CGFloat, target: DemoTarget) -> DemoLanding? {
+        let g = demoGravity
+        let reach = demoRunSpeed * 0.9
+        let margin = demoBodyHalfW + tileSize.width * 0.15
+        let step: CGFloat = 1.0 / 60.0
+        var t = step
+        var cleared = false
+        while t <= 3.0 {
+            let feet = feet0 + vy0 * t - 0.5 * g * t * t
+            let vy = vy0 - g * t
+            let r = demoRect(target, after: t)
+            if feet > r.top + 1 { cleared = true }
+            if cleared && vy < 0 && feet <= r.top + 1 {
+                let lo = max(r.left + margin, x0 - reach * t)
+                let hi = min(r.right - margin, x0 + reach * t)
+                guard hi - lo >= tileSize.width * 0.1 else { return nil }
+                let center = (r.left + r.right) * 0.5
+                return DemoLanding(time: t, aimX: min(max(center, lo), hi))
+            }
+            t += step
+        }
+        return nil
+    }
+
+    /// The moving platform Storm Six is currently standing on, if any.
+    private func demoSupportingPlatform() -> Int? {
+        guard player.isStanding else { return nil }
+        let feet = demoFeetY
+        return movingPlatformTrackers.indices.first { i in
+            let n = movingPlatformTrackers[i].node
+            let top = n.position.y + n.size.height * 0.5
+            return abs(player.position.x - n.position.x) <= n.size.width * 0.5 + demoBodyHalfW && abs(feet - top) < tileSize.height * 0.6
+        }
+    }
+
+    /// Static ledges whose left edge lies in columns `(fromCol, fromCol + 6]`, one per row.
+    private func demoGroundZones(afterCol fromCol: Int, grid: TileGrid) -> [DemoTarget] {
+        var zones: [DemoTarget] = []
+        for r in 0..<grid.height {
+            for c in (fromCol + 1)...(fromCol + 6) where grid.isSolid(col: c, row: r) && !grid.isSolid(col: c, row: r + 1) {
+                var e = c
+                while e < c + 40 && grid.isSolid(col: e + 1, row: r) && !grid.isSolid(col: e + 1, row: r + 1) { e += 1 }
+                zones.append(.ground(
+                    top: gridOrigin.y + CGFloat(r + 1) * tileSize.height,
+                    left: gridOrigin.x + CGFloat(c) * tileSize.width,
+                    right: gridOrigin.x + CGFloat(e + 1) * tileSize.width
+                ))
+                break
+            }
+        }
+        return zones
+    }
+
+    /// Presses left/right to move Storm Six toward `x` (dead zone of ~1 frame of travel).
+    private func demoSteer(toward x: CGFloat) {
+        let dz = max(2, demoRunSpeed / 60)
+        rightButton.isSelected = x > player.position.x + dz
+        leftButton.isSelected = x < player.position.x - dz
+    }
+
+    /// Attract-mode autopilot. General moving-platform logic: while grounded next to a gap it
+    /// simulates its own jump arc against every reachable ledge/platform (using the platforms'
+    /// exact future positions) and only jumps when a safe touchdown exists; in the air it keeps
+    /// steering toward where the target will be at touchdown.
+    private func driveDemoPlay() {
+        guard let levelData else { return }
+        let grid = levelData.grid
+        let ox = gridOrigin.x, oy = gridOrigin.y, tw = tileSize.width, th = tileSize.height
+        let vy = player.physicsBody?.velocity.dy ?? 0
+
+        // Learn the real jump launch speed at the exact liftoff frame of a jump we triggered
+        // (grounded last frame, rising now), adding back one frame of gravity.
+        // Measure gravity from consecutive airborne frames (exponential moving average).
+        if !player.isStanding && demoPrevAirborne && demoFrameDt > 0 && player.jumpPadGraceTimer <= 0 {
+            let g = (demoPrevVy - vy) / CGFloat(demoFrameDt)
+            if g > 50 && g < 5000 {
+                demoMeasuredGravity = demoMeasuredGravity > 0 ? demoMeasuredGravity * 0.9 + g * 0.1 : g
+            }
+        }
+        demoPrevAirborne = !player.isStanding
+        demoFramesSinceJump += 1
+        if demoFramesSinceJump <= 12 && demoPrevVy <= 30 && vy > 60 && vy < th * 40 {
+            demoJumpVy = vy + demoGravity / 60
+        }
+        demoPrevVy = vy
+        let launchVy = demoJumpVy > 0 ? demoJumpVy : th * 8
+
+        func pressJump() {
+            jumpButton.isSelected = true
+            demoFramesSinceJump = 0
+        }
+
+        let rawCol = (player.position.x - ox) / tw
+        let col = Int(floor(rawCol))
+        let colFrac = rawCol - CGFloat(col)
+        let feetRow = max(0, Int(floor((demoFeetY + 1 - oy) / th)))
+        let floorRow = max(0, feetRow - 1)
+        jumpButton.isSelected = false
+        defer {
+            demoTraceFrame += 1
+            if demoTraceFrame % 10 == 0 && ProcessInfo.processInfo.arguments.contains("--demo-trace") {
+                let tgt: String
+                switch demoTarget { case let .moving(i)?: tgt = "M\(i)"; case .ground?: tgt = "G"; case nil: tgt = "-" }
+                let line = String(format: " col=%.2f feet=%.2f st=%d vy=%.0f vx=%.0f jv=%.0f g=%.0f L=%d R=%d J=%d F=%d T=%@ stuck=%d\n", rawCol, (demoFeetY - oy) / th, player.isStanding ? 1 : 0, vy, player.physicsBody?.velocity.dx ?? 0, demoJumpVy, demoGravity, leftButton.isSelected ? 1 : 0, rightButton.isSelected ? 1 : 0, jumpButton.isSelected ? 1 : 0, fireButton.isSelected ? 1 : 0, tgt, demoStuckFrames)
+                let path = "/tmp/tite_trace_\(state?.worlds ?? 0)-\(state?.levels ?? 0).txt"
+                if let h = FileHandle(forWritingAtPath: path) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() } else { try? line.write(toFile: path, atomically: false, encoding: .utf8) }
+            }
+        }
+
+        // ---- Moving-platform planner --------------------------------------------------------
+        let support = demoSupportingPlatform()
+        if player.isStanding && demoFramesSinceJump >= 12 { demoTarget = nil }
+        // A jump pad (or stomp bounce) launched us harder than our own jump: the old plan is void.
+        if demoTarget != nil && !player.isStanding && demoFramesSinceJump > 6 && vy > launchVy * 1.15 { demoTarget = nil }
+
+        if let target = demoTarget, !player.isStanding {
+            // Airborne: re-solve from the live state and steer toward the predicted touchdown.
+            fireButton.isSelected = false
+            if let landing = demoSolveLanding(x0: player.position.x, feet0: demoFeetY, vy0: vy, target: target) {
+                demoSteer(toward: landing.aimX)
+            } else {
+                let r = demoRect(target, after: 0.1)
+                demoSteer(toward: (r.left + r.right) * 0.5)
+            }
+            return
+        }
+
+        let frontCol = Int(floor((player.position.x + demoBodyHalfW + tw * 0.3 - ox) / tw))
+        let gapAhead = support != nil || !grid.isSolid(col: frontCol, row: floorRow) || !grid.isSolid(col: col + 1, row: floorRow)
+        let movingNearby = movingPlatformTrackers.indices.contains { i in
+            let n = movingPlatformTrackers[i].node
+            let tr = movingPlatformTrackers[i]
+            let reachRight = max(tr.origin.x, tr.origin.x + tr.travel.dx) + n.size.width * 0.5
+            let reachLeft = min(tr.origin.x, tr.origin.x + tr.travel.dx) - n.size.width * 0.5
+            let yLo = min(tr.origin.y, tr.origin.y + tr.travel.dy) - th * 6
+            let yHi = max(tr.origin.y, tr.origin.y + tr.travel.dy) + th * 6
+            return i != support && reachRight > player.position.x + tw * 0.5 && reachLeft < player.position.x + tw * 7 && player.position.y > yLo && player.position.y < yHi
+        }
+
+        let padUnderfoot = levelData.jumpPads.contains { $0.row == feetRow && $0.col >= col - 1 && $0.col <= col + 1 }
+        if player.isStanding && gapAhead && !padUnderfoot {
+            fireButton.isSelected = false
+
+            // Candidate targets ahead: other moving platforms + static ledges past this support.
+            var candidates: [DemoTarget] = []
+            let supportRight: CGFloat
+            if let s = support {
+                let n = movingPlatformTrackers[s].node
+                supportRight = n.position.x + n.size.width * 0.5
+            } else {
+                var edge = max(frontCol, col + 1)
+                while edge > col && !grid.isSolid(col: edge - 1, row: floorRow) { edge -= 1 }
+                supportRight = ox + CGFloat(edge) * tw
+            }
+            let afterCol = Int(floor((supportRight - ox) / tw)) - 1
+            candidates += demoGroundZones(afterCol: max(afterCol, col), grid: grid)
+            for i in movingPlatformTrackers.indices where i != support {
+                let tr = movingPlatformTrackers[i]
+                let reachRight = max(tr.origin.x, tr.origin.x + tr.travel.dx) + tr.node.size.width * 0.5
+                if reachRight > supportRight + tw * 0.25 { candidates.append(.moving(i)) }
+            }
+
+            // Pick the best currently-feasible jump: static ground first, then the nearest platform.
+            var best: (DemoTarget, DemoLanding)?
+            for c in candidates {
+                // Jumping off a rising lift adds the lift's upward speed to the launch.
+                let liftVy = support != nil ? max(0, vy) : 0
+                guard let landing = demoSolveLanding(x0: player.position.x, feet0: demoFeetY, vy0: launchVy + liftVy, target: c),
+                      landing.aimX > player.position.x - tw * 0.25 else { continue }
+                if let b = best {
+                    if case .ground = b.0 { continue }
+                    if case .ground = c { best = (c, landing); continue }
+                    if landing.aimX < b.1.aimX { best = (c, landing) }
+                } else {
+                    best = (c, landing)
+                }
+            }
+
+            if let (target, landing) = best {
+                demoTarget = target
+                demoSteer(toward: landing.aimX)
+                pressJump()
+                return
+            }
+
+            // No safe jump yet: hold a good launch spot and wait for the platform to come around.
+            if let s = support {
+                let n = movingPlatformTrackers[s].node
+                demoSteer(toward: n.position.x + (n.size.width * 0.5 - demoBodyHalfW - tw * 0.2) * 0.5)
+            } else {
+                demoSteer(toward: supportRight - demoBodyHalfW - tw * 0.12)
+            }
+            demoLastProgressX = player.position.x
+            demoStuckFrames = 0
+            return
+        }
+
+        // ---- Generic run-and-gun logic ----------------------------------------------------------
+        let enemyAhead = activeEnemies.contains { e in
+            e.state != .dead && e.position.x > player.position.x && e.position.x - player.position.x < tw * 5.5 && abs(e.position.y - player.position.y) < th * 4.5
+        }
+        let crateAhead = levelData.blocks.contains { b in
+            b.type == .wood && b.col > col && b.col <= col + 3 && abs(b.row - feetRow) <= 1
+        }
+        fireButton.isSelected = enemyAhead || crateAhead
+
+        let jumpPadAhead = levelData.jumpPads.contains { j in j.row == feetRow && j.col >= col && j.col <= col + 1 }
+        let spikeAhead = levelData.hazards.contains { h in h.row == feetRow && h.col >= col && h.col <= col + 1 }
+        let solidBlockAhead = levelData.blocks.contains { b in
+            (b.type == .metal || b.type == .wood) && b.row >= floorRow && b.row <= feetRow + 2 && b.col >= col && b.col <= col + 2
+        }
+        let mysteryAbove = levelData.blocks.contains { b in
+            (b.type == .mystery || b.type == .coins) && b.col == col && b.row == floorRow + 6
+        }
+        let staticGap = !jumpPadAhead && !grid.isSolid(col: col + 1, row: floorRow)
+        let lowerFloorBelowGap = floorRow >= 5 && grid.isSolid(col: col + 1, row: 0)
+
+        if abs(player.position.x - demoLastProgressX) < 1.5 {
+            demoStuckFrames += 1
+        } else {
+            demoLastProgressX = player.position.x
+            demoStuckFrames = 0
+        }
+        let forceUnstickJump = demoStuckFrames > 24
+        if forceUnstickJump {
+            fireButton.isSelected = false
+            if demoStuckFrames > 32 { demoStuckFrames = 0 }
+        }
+
+        leftButton.isSelected = false
+        rightButton.isSelected = true
+        if player.isStanding && (spikeAhead || solidBlockAhead || (staticGap && !lowerFloorBelowGap && colFrac >= 0.30) || mysteryAbove || forceUnstickJump) {
+            pressJump()
+        }
+    }
+
     /// Updates the bottom-center stage progress indicator dot as Storm Six advances toward the portal.
     private func updateStageProgressHUD() {
         guard let progressDot, progressTrackWidth > 0 else { return }
@@ -765,15 +1054,13 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
                 break
             }
 
-            let enemySize: CGSize
-            switch entry.kind {
-            case .missileBot:
-                enemySize = CGSize(width: size.width / 6, height: size.height / 5)
-            case .bossV:
-                enemySize = CGSize(width: size.width / 4.2, height: size.height / 3.4)
-            case .taserBot, .alienA:
-                enemySize = CGSize(width: size.width / 5, height: size.height / 5)
-            }
+            // Size from the art's true aspect ratio (never squash/stretch sprites).
+            let spec = EnemySpec.spec(for: entry.kind)
+            let standTex = SKTexture(imageNamed: spec.standTexture)
+            let texSize = standTex.size()
+            let aspect = texSize.height > 0 ? texSize.width / texSize.height : 1
+            let enemyHeight = size.height * spec.heightScreenFraction
+            let enemySize = CGSize(width: enemyHeight * aspect, height: enemyHeight)
 
             let enemy = Enemy(kind: entry.kind, size: enemySize)
             let floorTopY = gridOrigin.y + CGFloat(entry.row) * tileSize.height
@@ -865,9 +1152,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
             let dx = curr.x - prev.x
             let dy = curr.y - prev.y
+            movingPlatformTrackers[i].lastDelta = CGPoint(x: dx, y: dy)
             guard dx != 0 || dy != 0 else { continue }
 
-            let halfW = mp.size.width * 0.5 + player.size.width * 0.15
+            let halfW = mp.size.width * 0.5
             let mpTop = curr.y + mp.size.height * 0.5
             let onHoriz = abs(player.position.x - curr.x) <= halfW
             let onTop = abs(playerFeetY - mpTop) <= 14 && playerVy <= 50
@@ -959,7 +1247,15 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             return
         }
 
+        platformClock += dt
+        for i in movingPlatformTrackers.indices {
+            movingPlatformTrackers[i].node.position = movingPlatformTrackers[i].position(at: platformClock)
+        }
         updateMovingPlatformRiding()
+        if ProcessInfo.processInfo.arguments.contains("--record-demo") {
+            demoFrameDt = dt
+            driveDemoPlay()
+        }
         player.action()
         updateBackgroundRing()
         streamEnemiesInWindow()
@@ -1050,10 +1346,22 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             return
         } else if let playerNode, let enemy = enemyNode as? Enemy {
             if playerNode.frame.origin.y >= enemy.position.y {
-                enemy.death()
-                SoundEngine.shared.play(.stomp)
-                PlayerSettings.shared.triggerHaptic(.light)
-                recordEnemyKill(enemy, stomped: true)
+                if enemy.spec.isSpiked {
+                    // Icicle/spike-backed enemies can't be stomped: ouch!
+                    player.takeDamage(enemy.attackPower, fromX: enemy.position.x)
+                    shakeCamera(intensity: 6)
+                } else if enemy.spec.kind == .bossV || enemy.spec.maxHealth >= 4 {
+                    // Bosses and armored enemies only take damage from a stomp.
+                    SoundEngine.shared.play(.stomp)
+                    if enemy.takeDamage(enemy.spec.kind == .bossV ? 2 : 1, fromX: player.position.x) {
+                        recordEnemyKill(enemy, stomped: true)
+                    }
+                } else {
+                    enemy.death()
+                    SoundEngine.shared.play(.stomp)
+                    PlayerSettings.shared.triggerHaptic(.light)
+                    recordEnemyKill(enemy, stomped: true)
+                }
                 // Mario-style stomp bounce!
                 player.physicsBody?.velocity = CGVector(dx: player.physicsBody?.velocity.dx ?? 0, dy: 0)
                 player.physicsBody?.applyImpulse(CGVector(dx: 0, dy: size.height * 0.48))
@@ -1165,6 +1473,14 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
     /// Called when ``Player/death()`` finishes: respawns at the last checkpoint if lives remain, else triggers ``gameOver()``.
     func handlePlayerDeathCompleted() {
+        if ProcessInfo.processInfo.arguments.contains("--record-demo") {
+            let line = String(format: "DEATH col=%.1f row=%.1f lives=%d\n", (player.position.x - gridOrigin.x) / tileSize.width, (player.position.y - gridOrigin.y) / tileSize.height, state?.lives ?? -1)
+            if let h = FileHandle(forWritingAtPath: "/tmp/tite_demo_events_\(state?.worlds ?? 0)-\(state?.levels ?? 0).txt") { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() } else { try? line.write(toFile: "/tmp/tite_demo_events_\(state?.worlds ?? 0)-\(state?.levels ?? 0).txt", atomically: false, encoding: .utf8) }
+        }
+        if ProcessInfo.processInfo.arguments.contains("--record-demo") {
+            let line = String(format: "DEATH col=%.1f row=%.1f lives=%d\n", (player.position.x - gridOrigin.x) / tileSize.width, (player.position.y - gridOrigin.y) / tileSize.height, state?.lives ?? -1)
+            if let h = FileHandle(forWritingAtPath: "/tmp/tite_demo_events.txt") { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() } else { try? line.write(toFile: "/tmp/tite_demo_events.txt", atomically: false, encoding: .utf8) }
+        }
         resetControls()
         if let state, state.lives > 0 {
             state.health = 100
@@ -1190,6 +1506,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             name: isFinalLevelOfWorld ? .gameWorldCompleted : .gameLevelCompleted,
             object: nil
         )
+        if ProcessInfo.processInfo.arguments.contains("--record-demo") {
+            try? "done".write(toFile: "/tmp/tite_demo_done_\(state?.worlds ?? 0)-\(state?.levels ?? 0)", atomically: true, encoding: .utf8)
+        }
     }
 
     /// Pauses the scene and broadcasts ``Foundation/Notification/Name/gameOver``.
@@ -1225,5 +1544,25 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
     deinit {
         cleanUpGameScene()
+    }
+}
+
+/// Runtime state of an `M` moving platform. Motion is a deterministic cosine curve (SNES-style
+/// sine-table movement), so any platform's position at any future time is known exactly.
+private struct MovingPlatformTracker {
+    let node: SKSpriteNode
+    /// Center position at phase 0.
+    let origin: CGPoint
+    /// Full displacement between the two turning points.
+    let travel: CGVector
+    /// Seconds for a full there-and-back cycle.
+    let period: TimeInterval
+    var lastPos: CGPoint
+    var lastDelta: CGPoint
+
+    /// Center position at gameplay time `t` (eases in/out at both turning points).
+    func position(at t: TimeInterval) -> CGPoint {
+        let s = CGFloat((1 - cos(2 * Double.pi * t / period)) * 0.5)
+        return CGPoint(x: origin.x + travel.dx * s, y: origin.y + travel.dy * s)
     }
 }

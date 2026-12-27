@@ -4,15 +4,17 @@ T SKYLINE ROOFTOPS
 SPAWN 1 2
 GOAL 107 4
 
-# === ACT 1: Ascending Rooftop Steps (no overlapping ceilings!) ===
+# === ACT 1: Ascending Rooftop Steps with a Rooftop Gap ===
 P 0 0 10
 B 4 6 mystery 1
+E 6 1 taserBot
 J 8 1
 C 9 6 2
-P 11 3 10
-E 15 4 taserBot
-B 14 9 coins 2
-H 18 4 1
+P 11 3 4
+H 13 4 1
+C 15 6 1
+P 16 3 5
+B 17 9 coins 2
 E 19 4 alienA
 
 # === ACT 2: Crane Elevator & Dual Skybridge Split (row 7 over row 0 = 6 tiles open!) ===
@@ -23,41 +25,55 @@ B 29 13 mystery 2
 C 31 9 3
 E 30 8 alienA
 E 34 8 taserBot
-# Lower demolition deck
-P 25 0 15
-H 28 1 2
-B 31 1 wood 1
-C 33 2 2
-E 35 1 missileBot
+# Lower demolition deck with a collapsed section
+P 25 0 6
+H 28 1 1
+C 31 3 1
+P 32 0 8
+B 34 1 wood 1
+C 36 2 2
+E 37 1 missileBot
 J 38 1
 
-# === ACT 3: Mid-Level Checkpoint & Crumbling Skyway (flush at row 2) ===
+# === ACT 3: Mid-Level Checkpoint & Crumbling Skyway + Gapped Hover Ferries ===
 P 42 2 10
 CHECKPOINT 44 3
 B 47 8 mystery 1
-F 53 2 3
+E 50 3 taserBot
+F 52 2 2
+P 54 2 2
 C 54 5 2
-M 57 2 2 4 0 3.4
+M 57 2 2 3 0 3.2
 C 59 5 3
 P 64 2 7
 E 67 3 alienA
 B 67 8 coins 2
-M 72 2 2 4 0 3.6
+M 72 2 2 3 0 3.4
 C 74 5 3
 
 # === ACT 4: Neon Stronghold Finale (upper balcony row 9 over row 2 = 6 tiles open!) ===
-P 79 2 33
+P 79 2 12
 P 83 9 8
 B 86 15 mystery 1
 H 84 3 1
 B 88 3 wood 1
+E 86 10 taserBot
+E 89 3 missileBot
+C 91 5 1
+P 92 2 20
 B 93 8 coins 3
+F 93 9 3
 H 94 3 1
 J 96 3
 C 97 10 3
-F 93 9 3
-E 86 10 taserBot
-E 90 3 missileBot
-E 95 3 alienA
+E 98 3 alienA
 E 100 3 missileBot
-E 103 3 taserBot
+H 102 3 1
+E 104 3 taserBot
+E 106 3 alienA
+
+# === World-themed enemies: Neon City security forces ===
+E 27 1 securityDrone
+E 47 3 sentryTurret
+E 85 3 sentryTurret
+E 101 3 securityDrone

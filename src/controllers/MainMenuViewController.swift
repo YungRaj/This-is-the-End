@@ -64,6 +64,29 @@ class MainMenuViewController: UIViewController {
                 repeats: true
             )
         }
+
+        if ProcessInfo.processInfo.arguments.contains("--record-demo") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                guard let self, let rootVC = self.parent as? TITEViewController else { return }
+                let data = GameData()
+                data.reset()
+                let args = ProcessInfo.processInfo.arguments
+                if let i = args.firstIndex(of: "--demo-level"), i + 1 < args.count {
+                    let parts = args[i + 1].split(separator: "-").compactMap { Int32($0) }
+                    data.worlds = parts.first ?? 1
+                    data.levels = parts.count > 1 ? parts[1] : 1
+                } else {
+                    data.worlds = 1
+                    data.levels = 1
+                }
+                rootVC.gameDataSelected = data
+                let gameVC = GameInstanceVC()
+                rootVC.addChild(gameVC)
+                rootVC.view.addSubview(gameVC.view)
+                self.view.removeFromSuperview()
+                self.removeFromParent()
+            }
+        }
     }
 
     /// Authenticates `GKLocalPlayer.local` with Game Center and updates ``TITEViewController/gameCenterEnabled``.
@@ -218,6 +241,7 @@ class MainMenuViewController: UIViewController {
                 repeats: true
             )
         }
+
     }
 
     private func invalidateUpdateFrameTimer() {

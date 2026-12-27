@@ -75,6 +75,8 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
     private var jumpBufferTimer: TimeInterval = 0
     /// Brief knockback window (seconds) during which horizontal input does not override hit recoil.
     private var knockbackTimer: TimeInterval = 0
+    /// Brief post-takeoff window (seconds) so landing detection does not cancel a jump on frame 1.
+    private var jumpLaunchTimer: TimeInterval = 0
     private var achievements: [Achievement] = []
 
     /// Loads Storm Six's default standing texture from the app bundle.
@@ -166,12 +168,36 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         if speedBoostTimer > 0 { speedBoostTimer = max(0, speedBoostTimer - dt) }
         if jumpBoostTimer > 0 { jumpBoostTimer = max(0, jumpBoostTimer - dt) }
         if jumpPadGraceTimer > 0 { jumpPadGraceTimer = max(0, jumpPadGraceTimer - dt) }
+        if jumpLaunchTimer > 0 { jumpLaunchTimer = max(0, jumpLaunchTimer - dt) }
 
-        if abs(playerVelocityY) < 5.0 {
+        // Exact foot-sensor box cast in scene coordinates: detects static platforms, blocks,
+        // crumbling bridges, AND SKAction-moved ferries — and NEVER triggers in mid-air at jump apex!
+        let floorMask = PhysicsCategory.platform | PhysicsCategory.block | PhysicsCategory.fallingBridge
+        var isTouchingFloorBelow = false
+        var isOnMovingPlatform = false
+        if let parentNode = parent {
+            let feetInScene = scene.convert(CGPoint(x: position.x, y: position.y - size.height * 0.44), from: parentNode)
+            let probeW = size.width * 0.28
+            let probeRect = CGRect(x: feetInScene.x - probeW * 0.5, y: feetInScene.y - 8, width: probeW, height: 10)
+            scene.physicsWorld.enumerateBodies(in: probeRect) { body, stop in
+                if (body.categoryBitMask & floorMask) != 0 {
+                    isTouchingFloorBelow = true
+                    if body.node?.name == Platform.movingPlatformName {
+                        isOnMovingPlatform = true
+                        stop.pointee = true
+                    }
+                }
+            }
+        }
+
+        // On a lift, the player's vertical speed matches the platform's, so skip the |vy| check there
+        // (otherwise you can't jump while an elevator is rising).
+        if isTouchingFloorBelow && (abs(playerVelocityY) < 25.0 || isOnMovingPlatform) && jumpLaunchTimer <= 0 {
             isStanding = true
             coyoteTimer = 0.12
-            if currentState == .idle {
+            if currentState == .idle || currentState == .jumping {
                 currentState = .standing
+                removeAction(forKey: Self.actionJumpKey)
             }
         } else {
             isStanding = false
@@ -419,6 +445,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         removeMovementActions()
         coyoteTimer = 0
         jumpBufferTimer = 0
+        jumpLaunchTimer = 0.14
 
         if let state {
             state.score += 2

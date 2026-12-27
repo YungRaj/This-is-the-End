@@ -4,16 +4,16 @@ T NEON OUTSKIRTS
 SPAWN 1 2
 GOAL 107 2
 
-# === ACT 1: Instant Action Intro (Coins, Mystery Block, Crate, First Patrol) ===
-P 0 0 16
+# === ACT 1: Instant Action Intro (Coins, Mystery Block, First Pit, First Patrol) ===
+P 0 0 11
 C 3 2 3
 B 4 6 mystery 1
 B 6 6 coins 2
 E 8 1 taserBot
-B 10 1 wood 1
-C 10 4 2
-B 12 6 mystery 1
-E 13 1 taserBot
+# First bottomless pit (1 tile) — teaches the jump immediately
+C 11 3 1
+P 12 0 4
+E 14 1 taserBot
 
 # === ACT 2: Jump Pad Skyline Shortcut (row 7) vs. Lower Street (row 0) ===
 J 15 1
@@ -27,35 +27,38 @@ C 24 9 4
 E 23 8 alienA
 B 26 13 coins 2
 E 28 8 taserBot
-# Lower street route (spikes + destructible wood crates + ambush)
-P 18 0 18
-C 20 3 3
+# Lower street route (spikes + street pit + crates + ambush)
+P 18 0 8
 H 21 1 1
-B 24 1 wood 1
-C 25 2 3
-E 27 1 taserBot
+E 23 1 taserBot
+C 26 3 1
+P 27 0 9
 B 29 1 wood 1
-H 31 1 1
-C 31 4 2
-E 33 1 alienA
+C 30 3 2
+H 32 1 1
+E 34 1 alienA
 
-# === ACT 3: Crumbling Overpass & Dual Moving Skyline Ferries ===
+# === ACT 3: Crumbling Overpass -> Pier -> Dual Gapped Skyline Ferries (timed jumps!) ===
 F 37 0 3
 C 37 3 3
-M 41 0 2 4 0 3.6
-C 43 3 4
-M 49 1 2 4 0 3.8
-C 51 4 4
+P 40 0 2
+M 43 0 2 2 0 3.0
+C 44 3 3
+P 48 0 2
+C 48 3 2
+M 51 0 2 2 0 3.0
+C 52 3 3
 
-# === ACT 4: Mid-Level Checkpoint & Artillery Plaza ===
-P 56 0 22
+# === ACT 4: Mid-Level Checkpoint, Artillery Plaza & Plaza Pit ===
+P 56 0 11
 CHECKPOINT 58 1
 C 59 3 3
 B 60 6 mystery 1
+H 62 1 1
 B 64 1 metal 1
-H 67 1 1
-C 67 4 2
 E 66 1 missileBot
+C 67 3 1
+P 68 0 10
 # Elevated sniper balcony (row 7 -> 6.0 full tiles clearance above row 0!)
 P 62 7 8
 B 64 13 mystery 1
@@ -68,7 +71,7 @@ E 73 1 alienA
 J 75 1
 C 76 7 2
 
-# === ACT 5: Vertical Elevator, Crumbling Catwalk & Neon Finale ===
+# === ACT 5: Vertical Elevator, Crumbling Catwalk, Stepping-Stone Pit & Neon Finale ===
 M 79 1 2 0 6 3.4
 C 79 8 2
 P 82 7 7
@@ -77,15 +80,22 @@ B 85 13 mystery 1
 E 86 8 alienA
 F 90 7 3
 C 90 10 3
-P 82 0 30
+P 82 0 12
 C 84 3 3
 H 86 1 1
 B 89 1 wood 1
-C 90 3 3
 E 92 1 taserBot
-B 95 6 coins 2
-B 97 6 mystery 1
-E 97 1 missileBot
-C 99 3 3
+# Raised stepping stone between two 1-tile pits
+P 95 1 2
+C 95 4 2
+P 98 0 14
+B 100 6 coins 2
+B 102 6 mystery 1
 E 101 1 alienA
-E 104 1 taserBot
+E 104 1 missileBot
+C 105 3 2
+
+# === World-themed enemies: Neon City security forces ===
+E 20 1 securityDrone
+E 71 1 sentryTurret
+E 88 1 securityDrone

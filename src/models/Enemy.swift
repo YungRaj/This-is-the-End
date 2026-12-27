@@ -34,6 +34,22 @@ enum EnemyState: Int {
     case dead
 }
 
+/// Movement/attack routine an enemy runs (one SNES-style "sprite behavior" per archetype).
+enum EnemyBehavior {
+    /// Ground patrol + chase + ranged telegraphed attack (taserBot, missileBot, alienA, bossV).
+    case walker
+    /// Contact-damage-only ground crawler (iceCrawler).
+    case crawler
+    /// Stationary gun emplacement firing bursts (sentryTurret).
+    case turret
+    /// Airborne sine-wave hover with a telegraphed dive-bomb (securityDrone, desertVulture).
+    case flyer
+    /// Hops toward the player in arcs (frostYeti).
+    case hopper
+    /// Hides underground (intangible), then erupts when the player is close (sandWorm).
+    case burrower
+}
+
 /// Static data-driven specification for an ``EnemyKind``, modeled after SNES sprite behavior tables.
 struct EnemySpec {
     let kind: EnemyKind
@@ -57,6 +73,14 @@ struct EnemySpec {
     let fireTextures: [String]
     let projectileTexture: String
     let projectileSpeed: CGFloat
+    /// Movement/attack routine.
+    var behavior: EnemyBehavior = .walker
+    /// On-screen height as a fraction of the scene height; width follows the art's true aspect ratio.
+    var heightScreenFraction: CGFloat = 1.0 / 5.0
+    /// Spiked enemies hurt the player when stomped instead of dying.
+    var isSpiked: Bool = false
+    /// Projectiles fired per attack (sentry turret bursts).
+    var burstCount: Int = 1
 
     /// Returns the static table entry for `kind`.
     static func spec(for kind: EnemyKind) -> EnemySpec {
@@ -163,7 +187,99 @@ struct EnemySpec {
                 walkFireTextures: ["v_stand.png", "v_cigar.png"],
                 fireTextures: ["v_cigar.png", "v_stand.png"],
                 projectileTexture: "missileBot_missile",
-                projectileSpeed: 290
+                projectileSpeed: 290,
+                // Tall portrait art (320x520): ~1.6x Storm Six's height, never squashed.
+                heightScreenFraction: 1.0 / 2.9
+            )
+        case .securityDrone:
+            return EnemySpec(
+                kind: .securityDrone, enemyType: .robot,
+                maxHealth: 1, attackPower: 15, scoreValue: 150,
+                moveSpeedTilesPerSec: 1.2, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 3.5, preferredRangeTiles: 0,
+                telegraphDuration: 0.4, attackCooldown: 2.2,
+                knockbackResistance: 0.2, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "securityDrone_1.png",
+                walkTextures: ["securityDrone_1.png", "securityDrone_2.png"],
+                walkFireTextures: ["securityDrone_dive.png"],
+                fireTextures: ["securityDrone_dive.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .flyer, heightScreenFraction: 1.0 / 5.5
+            )
+        case .sentryTurret:
+            return EnemySpec(
+                kind: .sentryTurret, enemyType: .robot,
+                maxHealth: 4, attackPower: 15, scoreValue: 250,
+                moveSpeedTilesPerSec: 0, chaseSpeedMultiplier: 0,
+                aggroRangeTiles: 6.5, preferredRangeTiles: 99,
+                telegraphDuration: 0.5, attackCooldown: 2.6,
+                knockbackResistance: 1.0, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "sentryTurret_idle.png",
+                walkTextures: ["sentryTurret_idle.png"],
+                walkFireTextures: ["sentryTurret_idle.png"],
+                fireTextures: ["sentryTurret_idle.png", "sentryTurret_fire.png"],
+                projectileTexture: "sentryTurret_bolt", projectileSpeed: 360,
+                behavior: .turret, heightScreenFraction: 1.0 / 4.6, burstCount: 3
+            )
+        case .frostYeti:
+            return EnemySpec(
+                kind: .frostYeti, enemyType: .alien,
+                maxHealth: 3, attackPower: 25, scoreValue: 200,
+                moveSpeedTilesPerSec: 1.7, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 6.0, preferredRangeTiles: 0,
+                telegraphDuration: 0.35, attackCooldown: 0.9,
+                knockbackResistance: 0.5, canJumpGaps: true, artDefaultFacing: -1,
+                standTexture: "frostYeti_crouch.png",
+                walkTextures: ["frostYeti_crouch.png"],
+                walkFireTextures: ["frostYeti_jump.png"],
+                fireTextures: ["frostYeti_jump.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .hopper, heightScreenFraction: 1.0 / 4.0
+            )
+        case .iceCrawler:
+            return EnemySpec(
+                kind: .iceCrawler, enemyType: .alien,
+                maxHealth: 3, attackPower: 20, scoreValue: 200,
+                moveSpeedTilesPerSec: 0.8, chaseSpeedMultiplier: 1.6,
+                aggroRangeTiles: 4.5, preferredRangeTiles: 0,
+                telegraphDuration: 0, attackCooldown: 99,
+                knockbackResistance: 0.9, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "iceCrawler_1.png",
+                walkTextures: ["iceCrawler_1.png", "iceCrawler_2.png"],
+                walkFireTextures: ["iceCrawler_1.png", "iceCrawler_2.png"],
+                fireTextures: ["iceCrawler_1.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .crawler, heightScreenFraction: 1.0 / 6.0, isSpiked: true
+            )
+        case .desertVulture:
+            return EnemySpec(
+                kind: .desertVulture, enemyType: .alien,
+                maxHealth: 2, attackPower: 20, scoreValue: 175,
+                moveSpeedTilesPerSec: 1.6, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 4.5, preferredRangeTiles: 0,
+                telegraphDuration: 0.3, attackCooldown: 1.8,
+                knockbackResistance: 0.3, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "desertVulture_1.png",
+                walkTextures: ["desertVulture_1.png", "desertVulture_2.png"],
+                walkFireTextures: ["desertVulture_2.png"],
+                fireTextures: ["desertVulture_2.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .flyer, heightScreenFraction: 1.0 / 5.0
+            )
+        case .sandWorm:
+            return EnemySpec(
+                kind: .sandWorm, enemyType: .alien,
+                maxHealth: 3, attackPower: 25, scoreValue: 250,
+                moveSpeedTilesPerSec: 0, chaseSpeedMultiplier: 0,
+                aggroRangeTiles: 2.2, preferredRangeTiles: 0,
+                telegraphDuration: 0.45, attackCooldown: 1.4,
+                knockbackResistance: 1.0, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "sandWorm_mound.png",
+                walkTextures: ["sandWorm_mound.png"],
+                walkFireTextures: ["sandWorm_erupt.png"],
+                fireTextures: ["sandWorm_erupt.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .burrower, heightScreenFraction: 1.0 / 3.8
             )
         }
     }
@@ -198,6 +314,10 @@ class Enemy: SKSpriteNode, MovingObject {
     private var turnCooldown: TimeInterval = 0
     /// `true` once Boss V drops to 50% HP, unlocking faster movement and 2-shot missile salvos.
     private var isEnraged: Bool = false
+    /// Spawn point a flyer hovers around and returns to after a dive.
+    private var homePosition: CGPoint?
+    /// Phase clock for the flyer's sine-wave hover.
+    private var hoverClock: TimeInterval = 0
     /// Compact health bar shown above damaged multi-HP enemies.
     private var healthBarBackground: SKSpriteNode?
     private var healthBarFill: SKSpriteNode?
@@ -235,6 +355,25 @@ class Enemy: SKSpriteNode, MovingObject {
         body.collisionBitMask = PhysicsCategory.platform | PhysicsCategory.block | PhysicsCategory.player
         body.contactTestBitMask = PhysicsCategory.player | PhysicsCategory.bullet
         self.physicsBody = body
+        switch spec.behavior {
+        case .flyer:
+            // Drones fly freely through terrain; they still touch (and hurt) the player.
+            body.affectedByGravity = false
+            body.collisionBitMask = 0
+            canAttack = false
+        case .crawler:
+            canAttack = false
+        case .turret:
+            canMove = false
+            body.mass = 50
+        case .burrower:
+            canMove = false
+            canAttack = false
+            body.mass = 50
+            setTangible(false)
+        case .walker, .hopper:
+            break
+        }
         applyFacingScale()
     }
 
@@ -296,6 +435,20 @@ class Enemy: SKSpriteNode, MovingObject {
             return
         } else if state == .idle {
             state = .patrol
+        }
+
+        switch spec.behavior {
+        case .flyer:
+            updateFlyer(dt: dt, player: player, tileSize: tileSize)
+            return
+        case .hopper:
+            updateHopper(dt: dt, player: player, grid: grid, tileSize: tileSize, gridOrigin: gridOrigin)
+            return
+        case .burrower:
+            updateBurrower(dt: dt, player: player, tileSize: tileSize)
+            return
+        case .walker, .crawler, .turret:
+            break
         }
 
         // Handle timed states: stunned, telegraph, recover.
@@ -421,6 +574,170 @@ class Enemy: SKSpriteNode, MovingObject {
         ensureWalkAnimation()
     }
 
+    // MARK: - Special behaviors (one routine per SNES-style sprite behavior)
+
+    private func texture(named name: String) -> SKTexture {
+        let tex = SKTexture(imageNamed: name)
+        tex.filteringMode = .nearest
+        return tex
+    }
+
+    /// Turns contact/collision with the player and bullets on or off (burrowed sandworms are intangible).
+    private func setTangible(_ on: Bool) {
+        guard let body = physicsBody else { return }
+        body.categoryBitMask = on ? PhysicsCategory.enemy : 0
+        body.contactTestBitMask = on ? (PhysicsCategory.player | PhysicsCategory.bullet) : 0
+        body.collisionBitMask = on
+            ? (PhysicsCategory.platform | PhysicsCategory.block | PhysicsCategory.player)
+            : (PhysicsCategory.platform | PhysicsCategory.block)
+    }
+
+    /// Flyer: hovers on a sine wave around its home point, then telegraphs and dive-bombs the player
+    /// when he passes underneath, and climbs back home afterwards.
+    private func updateFlyer(dt: TimeInterval, player: Player, tileSize: CGSize) {
+        guard let body = physicsBody else { return }
+        if homePosition == nil {
+            // Spawned on the floor marker; take off to cruising altitude.
+            position.y += tileSize.height * 3.5
+            homePosition = position
+        }
+        let home = homePosition ?? position
+        hoverClock += dt
+        let dx = player.position.x - position.x
+
+        switch state {
+        case .telegraph:
+            body.velocity = .zero
+            stateTimer -= dt
+            if stateTimer <= 0 {
+                state = .attack
+                stateTimer = 1.1
+                let vx = player.position.x - position.x
+                let vy = player.position.y - position.y
+                let len = max(1, hypot(vx, vy))
+                let speed = tileSize.width * 3.6
+                body.velocity = CGVector(dx: vx / len * speed, dy: vy / len * speed)
+            }
+        case .attack:
+            stateTimer -= dt
+            if stateTimer <= 0 || position.y < player.position.y - tileSize.height * 1.5 {
+                state = .recover
+            }
+        case .recover:
+            let hx = home.x - position.x
+            let hy = home.y - position.y
+            let len = hypot(hx, hy)
+            if len < tileSize.height * 0.8 {
+                state = .patrol
+                attackTimer = spec.attackCooldown
+                removeAction(forKey: Self.fireActionKey)
+                ensureWalkAnimation()
+            } else {
+                let speed = tileSize.width * 1.8
+                body.velocity = CGVector(dx: hx / len * speed, dy: hy / len * speed)
+            }
+        default:
+            state = .patrol
+            let range = tileSize.width * 2.5
+            if position.x < home.x - range { facing = 1 } else if position.x > home.x + range { facing = -1 }
+            let bob = CGFloat(cos(hoverClock * 3.0)) * tileSize.height * 1.2
+            body.velocity = CGVector(
+                dx: facing * spec.moveSpeedTilesPerSec * tileSize.width,
+                dy: bob + (home.y - position.y) * 0.8
+            )
+            ensureWalkAnimation()
+            let below = position.y - player.position.y
+            if attackTimer <= 0 && abs(dx) < spec.aggroRangeTiles * tileSize.width
+                && below > tileSize.height * 0.5 && below < tileSize.height * 10 {
+                state = .telegraph
+                stateTimer = spec.telegraphDuration
+                facing = dx >= 0 ? 1 : -1
+                removeAction(forKey: Self.walkActionKey)
+                if let name = spec.fireTextures.first { texture = texture(named: name) }
+                run(SKAction.sequence([
+                    SKAction.colorize(with: .red, colorBlendFactor: 0.5, duration: spec.telegraphDuration * 0.5),
+                    SKAction.colorize(withColorBlendFactor: 0, duration: spec.telegraphDuration * 0.5),
+                ]))
+            }
+        }
+        applyFacingScale()
+    }
+
+    /// Hopper: crouches, then leaps toward the player in arcs (small hops in place when idle),
+    /// never hopping into a pit.
+    private func updateHopper(dt: TimeInterval, player: Player, grid: TileGrid, tileSize: CGSize, gridOrigin: CGPoint) {
+        guard let body = physicsBody else { return }
+        let grounded = abs(body.velocity.dy) < 5
+        guard grounded else {
+            if let name = spec.fireTextures.first { texture = texture(named: name) }
+            return
+        }
+        texture = texture(named: spec.standTexture)
+        body.velocity = CGVector(dx: 0, dy: body.velocity.dy)
+        stateTimer -= dt
+        guard stateTimer <= 0 else { return }
+
+        let dx = player.position.x - position.x
+        let chasing = abs(dx) < spec.aggroRangeTiles * tileSize.width
+            && abs(player.position.y - position.y) < tileSize.height * 5
+        if chasing { facing = dx >= 0 ? 1 : -1 }
+        let col = Int(floor((position.x - gridOrigin.x) / tileSize.width))
+        let bodyBottomY = position.y - size.height * 0.425
+        let row = max(1, Int(floor((bodyBottomY + tileSize.height * 0.25 - gridOrigin.y) / tileSize.height)))
+        let dir = facing > 0 ? 1 : -1
+        if !grid.isSolid(col: col + dir * 2, row: row - 1) || grid.isSolid(col: col + dir, row: row) {
+            facing = -facing
+        }
+        let power: CGFloat = chasing ? 1.0 : 0.55
+        body.velocity = CGVector(
+            dx: facing * tileSize.width * spec.moveSpeedTilesPerSec * power,
+            dy: tileSize.height * 13 * power
+        )
+        stateTimer = chasing ? spec.attackCooldown : spec.attackCooldown * 1.6
+        applyFacingScale()
+    }
+
+    /// Burrower: an intangible sand mound until the player is close, then a rumbling telegraph,
+    /// an eruption (tangible, damaging, shootable), and back underground.
+    private func updateBurrower(dt: TimeInterval, player: Player, tileSize: CGSize) {
+        physicsBody?.velocity = CGVector(dx: 0, dy: physicsBody?.velocity.dy ?? 0)
+        let dx = player.position.x - position.x
+        switch state {
+        case .telegraph:
+            stateTimer -= dt
+            if stateTimer <= 0 {
+                state = .attack
+                stateTimer = 1.3
+                removeAction(forKey: "rumble")
+                if let name = spec.fireTextures.first { texture = texture(named: name) }
+                setTangible(true)
+                SoundEngine.shared.play(.stomp)
+            }
+        case .attack, .stunned:
+            stateTimer -= dt
+            if stateTimer <= 0 {
+                state = .recover
+                texture = texture(named: spec.standTexture)
+                setTangible(false)
+                attackTimer = spec.attackCooldown
+            }
+        default:
+            state = .patrol
+            facing = dx >= 0 ? 1 : -1
+            applyFacingScale()
+            if attackTimer <= 0 && abs(dx) < spec.aggroRangeTiles * tileSize.width
+                && abs(player.position.y - position.y) < tileSize.height * 4 {
+                state = .telegraph
+                stateTimer = spec.telegraphDuration
+                let shake = SKAction.sequence([
+                    SKAction.moveBy(x: 3, y: 0, duration: 0.04),
+                    SKAction.moveBy(x: -3, y: 0, duration: 0.04),
+                ])
+                run(SKAction.repeatForever(shake), withKey: "rumble")
+            }
+        }
+    }
+
     /// Starts the repeating walk cycle if not currently running or firing.
     private func ensureWalkAnimation() {
         guard action(forKey: Self.walkActionKey) == nil,
@@ -448,6 +765,18 @@ class Enemy: SKSpriteNode, MovingObject {
         let spawn = SKAction.run { [weak self] in
             guard let self, self.state != .dead else { return }
             self.spawnEnemyBullet()
+            if self.spec.burstCount > 1 {
+                // Sentry turret: rapid follow-up shots in the same burst.
+                var burst: [SKAction] = []
+                for _ in 1..<self.spec.burstCount {
+                    burst.append(SKAction.wait(forDuration: 0.16))
+                    burst.append(SKAction.run { [weak self] in
+                        guard let self, self.state != .dead else { return }
+                        self.spawnEnemyBullet()
+                    })
+                }
+                self.run(SKAction.sequence(burst))
+            }
             if self.isEnraged {
                 // Boss V Phase 2: fires a second staggered missile in the salvo!
                 self.run(SKAction.sequence([

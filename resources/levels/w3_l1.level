@@ -11,14 +11,15 @@ H 6 1 1
 C 8 3 3
 E 9 1 taserBot
 
-# === ACT 2: Zero-G Hover Deck ===
+# === ACT 2: Zero-G Hover Deck (gapped ferry -> gapped lift) ===
 M 13 0 2 4 0 3.2
-M 20 1 2 0 3 3.0
 C 15 3 2
-C 20 7 2
+M 21 1 2 0 3 3.0
+C 21 7 2
 P 24 4 13
 B 28 10 mystery 2
 E 30 5 alienA
+H 32 5 1
 E 34 5 missileBot
 F 38 4 3
 
@@ -29,17 +30,29 @@ H 47 3 1
 B 49 8 coins 2
 E 51 3 taserBot
 
-# === ACT 4: Orbital Bridge Finale (row 9 over row 2 = 6 tiles open!) ===
-M 55 2 2 4 0 3.4
+# === ACT 4: Gapped Shuttle & Orbital Bridge Finale with Hull Breach (row 9 over row 2 = 6 tiles open!) ===
+M 55 2 2 3 0 3.2
 C 57 5 3
-P 62 2 34
+P 62 2 12
 P 68 9 7
 H 66 3 2
 B 71 15 mystery 1
-B 76 3 metal 1
-J 78 3
-C 79 10 3
 E 71 10 taserBot
-E 74 3 alienA
-E 81 3 missileBot
+E 72 3 alienA
+C 74 5 1
+P 75 2 21
+B 78 3 metal 1
+J 80 3
+C 81 10 3
+E 82 3 missileBot
+H 84 3 1
 E 86 3 missileBot
+E 89 3 taserBot
+
+# === World-themed enemies: Desert predators ===
+E 10 1 desertVulture
+E 28 5 sandWorm
+E 48 3 desertVulture
+E 64 3 sandWorm
+E 78 3 desertVulture
+E 87 3 sandWorm

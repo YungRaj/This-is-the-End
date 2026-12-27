@@ -1,0 +1,65 @@
+# World 1, Level 3 — REACTOR CORE (8 Screens / 128 Tiles)
+HEADER 1 3 8 18 background1 platform1
+T REACTOR CORE
+SPAWN 1 2
+GOAL 122 2
+
+# === ACT 1: Reactor Entrance & Destructible Bunkers ===
+P 0 0 18
+B 4 6 mystery 1
+H 7 1 1
+B 10 1 wood 1
+H 12 1 1
+E 14 1 taserBot
+B 15 6 coins 2
+J 17 1
+
+# === ACT 2: Multi-Tier Reactor Core (row 7 over row 0 = 6 tiles open!) ===
+P 20 7 11
+B 24 13 mystery 2
+C 26 9 3
+E 25 8 alienA
+E 29 8 taserBot
+P 20 0 16
+H 23 1 1
+B 26 1 metal 1
+E 28 1 missileBot
+E 33 1 taserBot
+
+# === ACT 3: Crumbling Reactor Catwalks (flush at row 0) & Lifts ===
+F 37 0 3
+C 38 3 2
+M 41 0 2 4 0 3.4
+C 43 3 3
+M 48 1 2 0 6 3.2
+C 48 9 2
+P 52 7 9
+B 55 13 mystery 1
+E 56 8 alienA
+P 52 0 14
+H 55 1 2
+E 60 1 taserBot
+E 63 1 missileBot
+
+# === ACT 4: Checkpoint & Pre-Boss Armory ===
+P 68 0 15
+CHECKPOINT 70 1
+B 73 6 mystery 2
+B 76 6 coins 2
+C 74 3 4
+F 84 0 3
+M 88 0 2 4 0 3.5
+C 90 3 3
+
+# === ACT 5: Villain V Boss Arena (row 7 side balconies over row 0 = 6 tiles open!) ===
+P 95 0 33
+P 101 7 6
+P 111 7 6
+J 98 1
+J 118 1
+B 103 13 mystery 1
+B 113 13 coins 2
+C 103 9 2
+C 113 9 2
+E 103 8 taserBot
+BOSS 110 1

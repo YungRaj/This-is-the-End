@@ -58,7 +58,9 @@ class InterruptGameMenuVC: UIViewController {
             setUpGameOverMenu()
         case .paused:
             setUpPauseMenu()
-        case .levelCompleted, .worldCompleted, .retrievedItem:
+        case .levelCompleted, .worldCompleted:
+            setUpCompletionMenu()
+        case .retrievedItem:
             break
         }
     }
@@ -118,11 +120,55 @@ class InterruptGameMenuVC: UIViewController {
             interruption.contents = Bundle.main.path(forResource: "paused", ofType: "png")
                 .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
             interruption.frame = CGRect(x: frame.width / 3, y: frame.height / 4, width: frame.width / 3, height: frame.height / 6)
+        case .levelCompleted:
+            interruption.contents = Bundle.main.path(forResource: "levelcomplete", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            interruption.frame = CGRect(x: frame.width / 8, y: frame.height / 4.5, width: frame.width * 0.75, height: frame.height / 5)
+        case .worldCompleted:
+            interruption.contents = Bundle.main.path(forResource: "worldcomplete", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            interruption.frame = CGRect(x: frame.width / 8, y: frame.height / 4.5, width: frame.width * 0.75, height: frame.height / 5)
         default:
             break
         }
         container.layer.addSublayer(interruption)
         interruptView = container
+    }
+
+    /// Lays out Next Level and Quit buttons for `.levelCompleted` and `.worldCompleted` modes.
+    private func setUpCompletionMenu() {
+        guard let interruptView else { return }
+        if continueGame == nil { continueGame = UIButton(type: .custom) }
+        if quit == nil { quit = UIButton(type: .custom) }
+
+        let frame = interruptView.frame
+        let buttonImg = Bundle.main.path(forResource: "button", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+
+        if let continueGame {
+            continueGame.setBackgroundImage(buttonImg, for: .normal)
+            continueGame.frame = CGRect(x: frame.width / 6, y: frame.height / 1.8, width: frame.width / 3, height: frame.height / 6)
+            interruptView.addSubview(continueGame)
+
+            let bf = continueGame.frame
+            let nextText = CALayer()
+            nextText.contents = Bundle.main.path(forResource: "nextlevel", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            nextText.frame = CGRect(x: bf.width / 10, y: bf.height / 4, width: bf.width * 0.8, height: bf.height / 2)
+            continueGame.layer.addSublayer(nextText)
+        }
+
+        if let quit {
+            quit.setBackgroundImage(buttonImg, for: .normal)
+            quit.frame = CGRect(x: frame.width * 0.58, y: frame.height / 1.8, width: frame.width / 4, height: frame.height / 6)
+            interruptView.addSubview(quit)
+
+            let qf = quit.frame
+            let quitText = CALayer()
+            quitText.contents = Bundle.main.path(forResource: "quit", ofType: "png")
+                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
+            quitText.frame = CGRect(x: qf.width / 6, y: qf.height / 4, width: qf.width / 1.5, height: qf.height / 2)
+            quit.layer.addSublayer(quitText)
+        }
     }
 
     /// Lays out the Retry, Quit, and Store buttons for `.gameOver` mode.
@@ -306,8 +352,21 @@ class InterruptGameMenuVC: UIViewController {
             } else if let quit, quit.frame.contains(point) {
                 loadGameMenu()
             }
-        } else if mode == .gameOver {
+        } else if mode == .gameOver || mode == .levelCompleted || mode == .worldCompleted {
             if let continueGame, continueGame.frame.contains(point), let parentVC = parent {
+                if let titeVC = parentVC as? TITEViewController, let data = titeVC.gameDataSelected {
+                    if mode == .levelCompleted {
+                        data.levels += 1
+                    } else if mode == .worldCompleted {
+                        data.worlds = min(7, data.worlds + 1)
+                        data.levels = 1
+                    } else if mode == .gameOver {
+                        data.health = 100
+                        data.lives = max(3, data.lives)
+                    }
+                    data.save(toState: data.state)
+                }
+
                 let gameInstance = GameInstanceVC()
                 parentVC.addChild(gameInstance)
                 parentVC.view.addSubview(gameInstance.view)

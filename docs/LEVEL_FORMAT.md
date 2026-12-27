@@ -1,0 +1,208 @@
+# Level Format Specification (`.level`)
+
+*This is the End* uses a compact, memory-efficient **object-stream level format** directly inspired by **Super Mario World (1990, SNES)**.
+
+---
+
+## Historical Inspiration: Super Mario World (SNES)
+
+On the Super Nintendo (512 KB ROM, 128 KB WRAM, 64 KB VRAM, 3.58 MHz 65C816 CPU), storing a raw uncompressed 2D tile array for every level would have exhausted ROM space almost immediately. Instead, Nintendo used three core techniques that we mirror here:
+
+1. **Level Header + Object Stream (Layer 1):**
+   - A compact header specifies the level's dimensions (in 16-tile screens), background set, and platform tileset.
+   - Terrain, platforms, blocks, and coins are encoded as **run-length object commands** `(col, row, type, length)`. Empty air tiles take **0 bytes** on disk.
+   - A full 64-tile-wide level fits in **< 600 bytes** on disk.
+2. **Flat 1-Byte Tile Map in RAM (`ContiguousArray<UInt8>`):**
+   - At level load time, the object stream is rasterized into a contiguous row-major `UInt8` grid (`width * height` bytes — typically **768 bytes to 2 KB** in RAM).
+   - Wall, floor, and ledge queries for physics and Enemy AI run in **`O(1)`** via a single array index (`grid[row * width + col]`), with zero allocations and zero raycasts.
+3. **`X`-Sorted Sprite List + Camera-Window Streaming:**
+   - Enemies are stored separately in an `x`-sorted spawn table.
+   - As the camera scrolls, a single streaming cursor spawns enemies only when they enter the active window (`cameraX ± 1.5 * screenWidth`), keeping active SpriteKit node counts and CPU work **`O(1)`** regardless of level length.
+   - Backgrounds use a **3-panel ring buffer** that wraps forward/backward as the camera moves, instead of allocating dozens of full-screen sprites up front.
+
+---
+
+## File Naming & Location
+
+Level files live in `resources/levels/` and follow the naming convention:
+
+```text
+resources/levels/w<world>_l<level>.level
+```
+
+Examples:
+- `resources/levels/w1_l1.level` — World 1, Level 1
+- `resources/levels/w1_l2.level` — World 1, Level 2
+- `resources/levels/w1_l3.level` — World 1, Level 3
+
+Bazel bundles all `resources/levels/*.level` files automatically via `glob(["resources/levels/*.level"])` in `BUILD.bazel`.
+
+---
+
+## Coordinate System
+
+- Coordinates are expressed in **integer tile units `(col, row)`**:
+  - `col = 0` is the left edge of the level (`0 <= col < widthInTiles`).
+  - `row = 0` is the ground baseline (`0 <= row < heightInTiles`, increasing upward).
+- At runtime, `GameScene` maps tile units proportionally to the device viewport (`tileWidth = screenWidth / 6`, `tileHeight = screenHeight / 16`), so every level plays identically across iPhone and iPad screen sizes.
+
+---
+
+## Grammar & Directives
+
+Files are UTF-8 plain text. Blank lines and lines beginning with `#` are ignored. Tokens are whitespace-separated.
+
+### 1. Header (`HEADER`) — Required (1 per file)
+```text
+HEADER <world> <level> <screens> <height> <backgroundSet> <platformTile>
+```
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `world` | `Int` | 1-based world index (e.g., `1`–`7`). |
+| `level` | `Int` | 1-based level index within the world. |
+| `screens` | `Int` | Level length in SNES-style screens (`widthInTiles = screens * 16`). |
+| `height` | `Int` | Level height in tiles (typically `12`). |
+| `backgroundSet` | `String` | 3-panel background prefix (e.g., `background1` → `background1-1/2/3.png`). |
+| `platformTile` | `String` | Platform texture name (e.g., `platform1`). |
+
+### 2. Player Spawn (`SPAWN`) — Required
+```text
+SPAWN <col> <row>
+```
+Places Storm Six at `(col, row)` when the level begins.
+
+### 3. Level Exit Goal (`GOAL`) — Required
+```text
+GOAL <col> <row>
+```
+Places the animated exit portal at `(col, row)`. Touching the portal completes the level (or world).
+
+### 3b. Stage Title (`T`) — Optional
+```text
+T <stage title>
+```
+Sets the arcade stage title shown in the intro title card (e.g. `T NEON OUTSKIRTS`).
+
+### 3c. Crumbling / Falling Bridge (`F`) — Optional
+```text
+F <col> <row> [length]
+```
+Places `length` crumbling bridge segments starting at `(col, row)` that shake when stepped on, drop away after `0.45s`, and reform `3.5s` later.
+
+### 4. Platform Run (`P`)
+```text
+P <col> <row> <length>
+```
+Places `length` contiguous solid platform tiles starting at `(col, row)` extending right (`col ..< col + length`), and marks each cell `TileKind.platform` (`1`) in the `UInt8` collision grid.
+
+### 5. Block Run (`B`)
+```text
+B <col> <row> <type> [length=1]
+```
+Places `length` contiguous interactive blocks starting at `(col, row)` extending right.
+Supported `<type>` values:
+- `mystery` → `TileKind.mysteryBlock` (`2`) — spawns a randomized collectible when hit from underneath.
+- `wood` → `TileKind.woodBlock` (`3`) — solid wooden block.
+- `metal` → `TileKind.metalBlock` (`4`) — solid reinforced metal block.
+- `coins` → `TileKind.coinBlock` (`5`) — coin block that awards coins when hit from underneath.
+
+### 6. Coin Run (`C`)
+```text
+C <col> <row> [length=1]
+```
+Places `length` collectible animated coins starting at `(col, row)` extending right. Coins do not mark tiles solid in the collision grid.
+
+### 7. Moving Platform (`M`)
+```text
+M <col> <row> <length> <dxTiles> <dyTiles> <periodSec>
+```
+Spawns a cyan-trimmed hover platform of width `<length>` tiles at `(col, row)` that oscillates smoothly by `(<dxTiles>, <dyTiles>)` with round-trip duration `<periodSec>` seconds.
+
+### 8. Floor Hazard / Laser Spikes (`H`)
+```text
+H <col> <row> [length=1]
+```
+Places `<length>` neon-red energy spike hazards at `(col, row)`. Touching a hazard deals 25 HP damage with knockback and invulnerability frames.
+
+### 9. Mid-Level Checkpoint (`CHECKPOINT`)
+```text
+CHECKPOINT <col> <row>
+```
+Places a checkpoint beacon at `(col, row)`. Passing it lights the beacon green and updates the respawn point when Storm Six loses a life.
+
+### 10. Jump Pad / Boost Spring (`J`)
+```text
+J <col> <row>
+```
+Places a neon-green boost spring at `(col, row)` that launches Storm Six upward to reach high rooftop bonus routes and elevated combat platforms.
+
+### 11. Boss Encounter (`BOSS`)
+```text
+BOSS <col> <row>
+```
+Spawns **The Villain (`bossV`)** at `(col, row)` with 10 HP, jump capability, missile attacks, and a `+1000` score reward.
+
+### 12. Enemy Spawn (`E`)
+```text
+E <col> <row> <kind>
+```
+Registers an enemy spawn entry at `(col, row)`. The parser automatically sorts all `E` entries by ascending `col` to match SMW's `x`-sorted sprite table.
+Supported `<kind>` values:
+- `taserBot` — Medium-speed patrol bot that fires fast electric bolts.
+- `missileBot` — Heavy slow patrol bot with a 5-frame firing telegraph and explosive missiles.
+- `alienA` — Fast alien patrol enemy firing plasma projectiles.
+
+---
+
+## Runtime `UInt8` Tile Grid Encoding
+
+In RAM (`src/models/GameLevel.swift`), `TileGrid` stores `ContiguousArray<UInt8>` in row-major order:
+
+```text
+index = row * width + col
+```
+
+| Byte Value | `TileKind` Case | Solid? |
+| :---: | :--- | :---: |
+| `0` | `.empty` | No |
+| `1` | `.platform` | Yes |
+| `2` | `.mysteryBlock` | Yes |
+| `3` | `.woodBlock` | Yes |
+| `4` | `.metalBlock` | Yes |
+| `5` | `.coinBlock` | Yes |
+
+### Example Level (`w1_l1.level`)
+
+```text
+# World 1, Level 1 — City Outskirts
+HEADER 1 1 4 12 background1 platform1
+SPAWN 1 2
+GOAL 60 2
+
+# Ground segments with platforming gaps
+P 0 0 12
+P 14 0 10
+P 26 0 14
+P 42 0 22
+
+# Elevated ledges
+P 16 3 4
+P 30 3 5
+
+# Interactive blocks
+B 5 4 mystery 1
+B 17 7 mystery 2
+B 31 7 metal 3
+B 47 4 coins 2
+
+# Coin arcs over gaps
+C 12 3 2
+C 24 3 2
+
+# Enemies (streamed by camera window)
+E 8 1 taserBot
+E 19 1 missileBot
+E 32 4 alienA
+E 48 1 taserBot
+E 54 1 missileBot
+```

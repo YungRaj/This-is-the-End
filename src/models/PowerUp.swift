@@ -66,14 +66,36 @@ class PowerUp: SKSpriteNode, CollectableItem {
         run(animate, withKey: PowerUp.actionAnimationKey)
     }
 
-    /// Adds this power-up to ``GameData``, disables physics, and plays the sparkle removal animation.
+    /// Adds this power-up to ``GameData``, applies immediate gameplay effects for all 5 variants
+    /// with arcade floating popups, disables physics, and plays the sparkle removal animation.
     func activate() {
         if let scene = self.scene as? GameScene {
             scene.state?.addPowerUp(self)
+            switch type {
+            case .attack:
+                scene.player.hasRifle = true
+                scene.showFloatingText("RIFLE UPGRADE!", at: position, color: .cyan)
+            case .health:
+                if let state = scene.state {
+                    state.health = min(100, state.health + 35)
+                }
+                scene.showFloatingText("+35 HP!", at: position, color: .green)
+            case .run:
+                scene.player.speedBoostTimer = 15.0
+                scene.showFloatingText("TURBO SPEED!", at: position, color: .yellow)
+            case .jump:
+                scene.player.jumpBoostTimer = 15.0
+                scene.showFloatingText("HYPER JUMP!", at: position, color: .orange)
+            case .defense:
+                scene.player.activateShield(hits: 2)
+                scene.showFloatingText("ENERGY SHIELD!", at: position, color: .cyan)
+            }
+            ParticleFX.spawnCoinBurst(in: scene.level, at: position)
         }
+        SoundEngine.shared.play(.powerUp)
 
         removeAllActions()
-        physicsBody = nil
+        disablePhysicsSafely(on: self)
 
         let textures = [
             SKTexture(imageNamed: "sparkle1"),

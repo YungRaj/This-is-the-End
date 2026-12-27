@@ -4,10 +4,31 @@
 //
 
 import Foundation
+import UIKit
 
-/// Persists user-configurable gameplay and audio settings using `NSSecureCoding`.
+/// Persists user-configurable gameplay, audio, and haptic settings using `NSSecureCoding`.
 class PlayerSettings: NSObject, NSSecureCoding {
     static var supportsSecureCoding: Bool { true }
+
+    private static let soundEnabledKey = "soundEnabled"
+    private static let hapticsEnabledKey = "hapticsEnabled"
+
+    /// Shared live settings instance loaded from disk on first access.
+    static let shared: PlayerSettings = {
+        let loaded = loadPlayerSettings()
+        SoundEngine.shared.isMuted = !loaded.soundEnabled
+        return loaded
+    }()
+
+    /// Whether 16-bit procedural sound effects are enabled.
+    var soundEnabled: Bool = true {
+        didSet {
+            SoundEngine.shared.isMuted = !soundEnabled
+        }
+    }
+
+    /// Whether tactile haptic feedback is enabled on impacts, stomps, and jump pads.
+    var hapticsEnabled: Bool = true
 
     override init() {
         super.init()
@@ -15,9 +36,25 @@ class PlayerSettings: NSObject, NSSecureCoding {
 
     required init?(coder: NSCoder) {
         super.init()
+        if coder.containsValue(forKey: Self.soundEnabledKey) {
+            soundEnabled = coder.decodeBool(forKey: Self.soundEnabledKey)
+        }
+        if coder.containsValue(forKey: Self.hapticsEnabledKey) {
+            hapticsEnabled = coder.decodeBool(forKey: Self.hapticsEnabledKey)
+        }
     }
 
-    func encode(with coder: NSCoder) {}
+    func encode(with coder: NSCoder) {
+        coder.encode(soundEnabled, forKey: Self.soundEnabledKey)
+        coder.encode(hapticsEnabled, forKey: Self.hapticsEnabledKey)
+    }
+
+    /// Triggers a tactile impact haptic if ``hapticsEnabled`` is `true`.
+    func triggerHaptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        guard hapticsEnabled else { return }
+        let generator = UIImpactFeedbackGenerator(style: style)
+        generator.impactOccurred()
+    }
 
     /// Returns the file path for the archived `PlayerSettings` file in `NSDocumentDirectory`.
     static func filePathForPlayerSettings() -> String {
@@ -49,5 +86,8 @@ class PlayerSettings: NSObject, NSSecureCoding {
     }
 
     /// Resets all preferences to their default values.
-    func resetSettings() {}
+    func resetSettings() {
+        soundEnabled = true
+        hapticsEnabled = true
+    }
 }

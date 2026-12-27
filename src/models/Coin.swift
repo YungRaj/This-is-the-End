@@ -33,10 +33,12 @@ class Coin: SKSpriteNode, CollectableItem {
     func activate() {
         if let scene = self.scene as? GameScene, let state = scene.state {
             state.coins += 1
+            ParticleFX.spawnCoinBurst(in: scene.level, at: position)
         }
+        SoundEngine.shared.play(.coin)
 
         removeAllActions()
-        physicsBody = nil
+        disablePhysicsSafely(on: self)
 
         let textures = [
             SKTexture(imageNamed: "sparkle1"),

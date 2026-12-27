@@ -85,7 +85,7 @@ class Badge: SKSpriteNode, CollectableItem {
         }
 
         removeAllActions()
-        physicsBody = nil
+        disablePhysicsSafely(on: self)
 
         let textures = [
             SKTexture(imageNamed: "sparkle1"),

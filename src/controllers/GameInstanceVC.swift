@@ -47,6 +47,18 @@ class GameInstanceVC: UIViewController {
             name: .gameOver,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(levelCompleted(_:)),
+            name: .gameLevelCompleted,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(worldCompleted(_:)),
+            name: .gameWorldCompleted,
+            object: nil
+        )
 
         skView.isMultipleTouchEnabled = true
         skView.isUserInteractionEnabled = true
@@ -76,23 +88,38 @@ class GameInstanceVC: UIViewController {
         view.window?.layer.add(transition, forKey: nil)
     }
 
-    /// Unpauses ``skView`` when ``Foundation/Notification/Name/gameResume`` is posted.
+    /// Unpauses ``skView`` and resumes 16-bit BGM when ``Foundation/Notification/Name/gameResume`` is posted.
     @objc private func playGame(_ notification: Notification) {
         if notification.name == .gameResume {
             skView.isPaused = false
+            SoundEngine.shared.setMusicPaused(false)
         }
     }
 
     /// Presents the game-over ``InterruptGameMenuVC`` overlay if one is not already displayed.
     @objc private func gameOver(_ notification: Notification) {
-        guard notification.name == .gameOver, let parentVC = parent else { return }
+        presentInterruptMenu(mode: .gameOver)
+    }
+
+    /// Presents the level-complete ``InterruptGameMenuVC`` overlay.
+    @objc private func levelCompleted(_ notification: Notification) {
+        presentInterruptMenu(mode: .levelCompleted)
+    }
+
+    /// Presents the world-complete ``InterruptGameMenuVC`` overlay.
+    @objc private func worldCompleted(_ notification: Notification) {
+        presentInterruptMenu(mode: .worldCompleted)
+    }
+
+    private func presentInterruptMenu(mode: InterruptedGameMode) {
+        guard let parentVC = parent else { return }
         if parentVC.children.contains(where: { $0 is InterruptGameMenuVC }) {
             return
         }
 
-        let gameOverMenu = InterruptGameMenuVC(type: .gameOver)
-        parentVC.addChild(gameOverMenu)
-        parentVC.view.addSubview(gameOverMenu.view)
+        let menu = InterruptGameMenuVC(type: mode)
+        parentVC.addChild(menu)
+        parentVC.view.addSubview(menu.view)
 
         let transition = CATransition()
         transition.duration = 0.5

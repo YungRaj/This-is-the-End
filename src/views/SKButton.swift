@@ -62,6 +62,17 @@ class SKButton: SKSpriteNode {
         super.touchesBegan(touches, with: event)
     }
 
+    /// Updates ``isSelected`` if a touch drags outside a slightly padded hit box so controls never stick.
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let parentNode = parent {
+            let hitFrame = frame.insetBy(dx: -12, dy: -12)
+            let stillInside = touches.contains { hitFrame.contains($0.location(in: parentNode)) }
+            isSelected = stillInside
+            parentNode.touchesMoved(touches, with: event)
+        }
+        super.touchesMoved(touches, with: event)
+    }
+
     /// Clears ``isSelected`` when touches end and forwards the event to `parent`.
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         isSelected = false

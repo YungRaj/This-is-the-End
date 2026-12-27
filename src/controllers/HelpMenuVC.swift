@@ -5,7 +5,8 @@
 
 import UIKit
 
-/// Help screen view controller providing striped border chrome and Back navigation to ``MainMenuViewController``.
+/// Help screen view controller presenting a retro arcade Field Manual (controls, power-ups,
+/// hazards, and boss tips) with striped border chrome and Back navigation to ``MainMenuViewController``.
 class HelpMenuVC: UIViewController {
     private var backButton = UIButton(type: .custom)
     private var tapGesture: UITapGestureRecognizer?
@@ -29,19 +30,7 @@ class HelpMenuVC: UIViewController {
     }
 
     private func setUpView() {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            setUpPadView()
-        } else {
-            setUpPhoneView()
-        }
-    }
-
-    private func setUpPadView() {
-        setUpPhoneView()
-    }
-
-    private func setUpPhoneView() {
-        view.backgroundColor = UIColor(white: 0.7, alpha: 1.0)
+        view.backgroundColor = UIColor(red: 0.08, green: 0.09, blue: 0.16, alpha: 1.0)
 
         let buttonImg = UIImage(named: "button.png")
         let backImg = UIImage(named: "back.png")?.cgImage
@@ -84,6 +73,49 @@ class HelpMenuVC: UIViewController {
         backText.frame = CGRect(x: btnSize.width / 6, y: btnSize.height / 4, width: btnSize.width / 1.5, height: btnSize.height / 2)
         backText.contents = backImg
         backButton.layer.addSublayer(backText)
+
+        let title = UILabel(frame: CGRect(x: size.width * 0.2, y: size.height * 0.08, width: size.width * 0.6, height: size.height * 0.12))
+        title.text = "FIELD MANUAL"
+        title.textAlignment = .center
+        title.font = UIFont(name: "Courier-Bold", size: max(20, size.height * 0.075))
+        title.textColor = .cyan
+        view.addSubview(title)
+
+        let guide = UITextView(frame: CGRect(
+            x: size.width * 0.12,
+            y: size.height * 0.22,
+            width: size.width * 0.76,
+            height: size.height * 0.66
+        ))
+        guide.isEditable = false
+        guide.isSelectable = false
+        guide.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.24, alpha: 0.92)
+        guide.layer.borderColor = UIColor.cyan.cgColor
+        guide.layer.borderWidth = 2.0
+        guide.layer.cornerRadius = 8.0
+        guide.textContainerInset = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
+        guide.font = UIFont(name: "Courier-Bold", size: max(12, size.height * 0.036))
+        guide.textColor = .white
+        guide.text = """
+        CONTROLS
+        • LEFT / RIGHT ARROWS: Run & steer in mid-air
+        • JUMP: Leap over gaps, spikes & stomp enemies
+        • FIRE: Rapid-fire blaster (shoot wooden crates to shatter them!)
+
+        POWER-UPS (Hit ? Blocks from underneath)
+        • ATTACK: Upgrades Storm Six to the 2x-damage Plasma Rifle
+        • DEFENSE: Activates a 2-hit Cyan Energy Shield
+        • RUN / JUMP: 15s Turbo Speed & Hyper Jump boosts
+        • HEALTH: Restores +35 HP immediately
+
+        STAGE MECHANICS
+        • GREEN JUMP PADS: Launch to high bonus rooftop routes
+        • AMBER BRIDGES: Crumble shortly after you step on them — keep moving!
+        • CHECKPOINTS: Activate mid-stage beacons to lock your respawn point
+        • COMBOS: Chain kills within 3.5s for up to 5x score multipliers
+        • VILLAIN V: Defeat the Level 3 Boss (watch for his Enraged 2-shot salvo at 50% HP!)
+        """
+        view.addSubview(guide)
     }
 
     private func mainMenuViewController() -> MainMenuViewController? {

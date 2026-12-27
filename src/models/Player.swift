@@ -57,6 +57,24 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
     var isStanding: Bool = false
     /// Signals the run-and-gun loop to exit cleanly when the fire button is released.
     var shouldExitMoveAndAttack: Bool = false
+    /// `true` during the brief post-hit invulnerability window (i-frames).
+    var isInvulnerable: Bool = false
+    /// `true` when Storm Six has upgraded to the Rifle (`R`) weapon sprite set and double bullet damage.
+    var hasRifle: Bool = false
+    /// Remaining seconds of `.run` speed boost power-up.
+    var speedBoostTimer: TimeInterval = 0
+    /// Remaining seconds of `.jump` super-jump power-up.
+    var jumpBoostTimer: TimeInterval = 0
+    /// Remaining enemy hits absorbed by the `.defense` energy shield.
+    var shieldHits: Int = 0
+    /// Grace window after hitting a jump pad so variable-jump damping does not cut the boost short.
+    var jumpPadGraceTimer: TimeInterval = 0
+    /// Coyote-time grace window (seconds) allowing a jump shortly after walking off a ledge.
+    private var coyoteTimer: TimeInterval = 0
+    /// Jump-buffer window (seconds) remembering a jump press just before touching ground.
+    private var jumpBufferTimer: TimeInterval = 0
+    /// Brief knockback window (seconds) during which horizontal input does not override hit recoil.
+    private var knockbackTimer: TimeInterval = 0
     private var achievements: [Achievement] = []
 
     /// Loads Storm Six's default standing texture from the app bundle.
@@ -127,24 +145,37 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
     /// Per-frame update driven by ``GameScene/update(_:)``.
     ///
-    /// Checks out-of-bounds game over, updates grounded status, applies horizontal velocity from
+    /// Checks pit-fall deaths, updates grounded/power-up timers, applies horizontal velocity from
     /// touch controls, transitions the 6-state FSM, and cleans up off-screen projectiles.
     func action() {
         guard let scene = self.scene as? GameScene else { return }
 
-        if !intersects(scene) {
-            scene.gameOver()
+        // Only trigger a pit fall when Storm Six actually drops below the floor level (never when
+        // launching high off a jump pad or climbing upper rooftop routes!).
+        if position.y < scene.gridOrigin.y - scene.size.height * 0.45 {
+            if let state, state.lives > 0 {
+                state.lives -= 1
+            }
+            scene.handlePlayerDeathCompleted()
+            return
         }
 
         let playerVelocityY = physicsBody?.velocity.dy ?? 0
+        let dt = 1.0 / Double(kFrameRate)
 
-        if !(abs(playerVelocityY) > 0.000005) {
+        if speedBoostTimer > 0 { speedBoostTimer = max(0, speedBoostTimer - dt) }
+        if jumpBoostTimer > 0 { jumpBoostTimer = max(0, jumpBoostTimer - dt) }
+        if jumpPadGraceTimer > 0 { jumpPadGraceTimer = max(0, jumpPadGraceTimer - dt) }
+
+        if abs(playerVelocityY) < 5.0 {
             isStanding = true
+            coyoteTimer = 0.12
             if currentState == .idle {
                 currentState = .standing
             }
-        } else if playerVelocityY != 0 {
+        } else {
             isStanding = false
+            coyoteTimer = max(0, coyoteTimer - dt)
             if currentState == .standing {
                 currentState = .idle
             }
@@ -152,30 +183,39 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
         let isRightSelected = scene.rightButton.isSelected
         let isLeftSelected = scene.leftButton.isSelected
-        let currentXScale = xScale
+        let speedMultiplier: CGFloat = speedBoostTimer > 0 ? 1.28 : 1.0
+        let moveSpeed = size.width * (18 * kFrameRate / 667) * speedMultiplier
 
-        if isRightSelected && !isLeftSelected {
-            if currentXScale != 1.0 {
-                xScale = 1.0
-            } else {
-                let velocity = CGVector(dx: size.width * (18 * kFrameRate / 667), dy: playerVelocityY)
-                physicsBody?.velocity = checkAllCollisions(self) ? CGVector(dx: 0, dy: playerVelocityY) : velocity
-            }
+        if knockbackTimer > 0 {
+            knockbackTimer = max(0, knockbackTimer - dt)
+        } else if isRightSelected && !isLeftSelected {
+            xScale = 1.0
+            physicsBody?.velocity = CGVector(dx: moveSpeed, dy: playerVelocityY)
         } else if isLeftSelected && !isRightSelected {
-            if currentXScale != -1.0 {
-                xScale = -1.0
-            } else {
-                let velocity = CGVector(dx: -size.width * (18 * kFrameRate / 667), dy: playerVelocityY)
-                physicsBody?.velocity = checkAllCollisions(self) ? CGVector(dx: 0, dy: playerVelocityY) : velocity
-            }
+            xScale = -1.0
+            physicsBody?.velocity = CGVector(dx: -moveSpeed, dy: playerVelocityY)
         } else if !isLeftSelected && !isRightSelected {
             physicsBody?.velocity = CGVector(dx: 0, dy: playerVelocityY)
         }
 
         let wantsToMove = isLeftSelected != isRightSelected
         let fire = scene.fireButton.isSelected
-        let jump = scene.jumpButton.isSelected
-        let standing = isStanding
+        let jumpPressed = scene.jumpButton.isSelected
+        if jumpPressed {
+            jumpBufferTimer = 0.14
+        } else {
+            jumpBufferTimer = max(0, jumpBufferTimer - dt)
+        }
+        let canJumpNow = isStanding || coyoteTimer > 0
+        let shouldJump = jumpBufferTimer > 0 && canJumpNow
+
+        // Always prioritize jump immediately from any grounded/coyote state so taps never get dropped.
+        if shouldJump && currentState != .jumping {
+            self.jump()
+            currentState = .jumping
+            trashBullets()
+            return
+        }
 
         switch currentState {
         case .standing:
@@ -188,9 +228,6 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             } else if fire {
                 attack()
                 currentState = .fire
-            } else if jump {
-                self.jump()
-                currentState = .jumping
             }
 
         case .idle:
@@ -214,9 +251,6 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             } else if wantsToMove && !fire {
                 move()
                 currentState = .walking
-            } else if jump && standing && !fire {
-                self.jump()
-                currentState = .jumping
             }
 
         case .fireAndWalking:
@@ -231,9 +265,6 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
                 removeAction(forKey: Self.actionWalkAndFireKey)
                 updateState()
                 texture = SKTexture(imageNamed: "stormSix_standing_1.png")
-            } else if jump && standing {
-                self.jump()
-                currentState = .jumping
             }
 
         case .walking:
@@ -247,9 +278,6 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
                 removeAction(forKey: Self.actionWalkKey)
                 updateState()
                 texture = SKTexture(imageNamed: "stormSix_standing_1.png")
-            } else if jump && standing {
-                self.jump()
-                currentState = .jumping
             }
 
         case .jumping:
@@ -265,14 +293,24 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         trashBullets()
     }
 
-    /// Runs the 8-frame walking animation (`stormSix_walkP_1`–`stormSix_walkP_8`).
+    /// Removes only movement/combat/jump animations, preserving `"invulnerability"` blink timers.
+    private func removeMovementActions() {
+        removeAction(forKey: Self.actionWalkKey)
+        removeAction(forKey: Self.actionFireKey)
+        removeAction(forKey: Self.actionWalkAndFireKey)
+        removeAction(forKey: Self.actionJumpKey)
+    }
+
+    /// Runs the walking animation (`stormSix_walkP_1..8` for pistol or `stormSix_walkR_1..7` for rifle).
     func move() {
         if shouldExitMoveAndAttack || action(forKey: Self.actionWalkKey) != nil {
             return
         }
-        removeAllActions()
+        removeMovementActions()
 
-        let walkTextures = (1...8).map { SKTexture(imageNamed: "stormSix_walkP_\($0)") }
+        let walkTextures: [SKTexture] = hasRifle
+            ? (1...7).map { SKTexture(imageNamed: "stormSix_walkR_\($0)") }
+            : (1...8).map { SKTexture(imageNamed: "stormSix_walkP_\($0)") }
         let walk = SKAction.animate(with: walkTextures, timePerFrame: 0.2)
         let done = SKAction.run { [weak self] in
             self?.updateState()
@@ -284,51 +322,64 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
     private func spawnBullet() {
         guard let parentNode = parent, let grandParent = parentNode.parent else { return }
 
-        let bullet = Bullet(name: "player_bullet", size: CGSize(width: size.height / 4, height: size.height / 6))
+        let bullet = Bullet(
+            name: "player_bullet",
+            size: CGSize(width: size.height / 4, height: size.height / 6),
+            isEnemyBullet: false,
+            damage: hasRifle ? 2 : 1
+        )
         bullet.delegate = self
         bullet.xScale = xScale
-        let mask = PhysicsCategory.platform | PhysicsCategory.enemy | PhysicsCategory.player | PhysicsCategory.block
+        let contactMask = PhysicsCategory.platform | PhysicsCategory.enemy | PhysicsCategory.block
         bullet.physicsBody?.categoryBitMask = PhysicsCategory.bullet
-        bullet.physicsBody?.collisionBitMask = mask
-        bullet.physicsBody?.contactTestBitMask = mask
+        bullet.physicsBody?.collisionBitMask = 0
+        bullet.physicsBody?.contactTestBitMask = contactMask
 
         let rawPoint = CGPoint(x: position.x + (xScale * size.width * 0.35), y: position.y)
         let shootPoint = parentNode.convert(rawPoint, to: grandParent)
 
+        if hasRifle {
+            bullet.color = .cyan
+            bullet.colorBlendFactor = 0.45
+        }
+
         bullets.append(bullet)
         grandParent.addChild(bullet)
-        bullet.shoot(at: shootPoint)
+        bullet.shoot(at: shootPoint, direction: xScale >= 0 ? 1 : -1, speed: hasRifle ? 620 : 500)
+        SoundEngine.shared.play(hasRifle ? .rifleShoot : .shoot)
+        ParticleFX.spawnMuzzleFlash(in: parentNode, at: rawPoint, facing: xScale >= 0 ? 1 : -1, isRifle: hasRifle)
 
         if let state {
             state.shotsFired += 1
         }
     }
 
-    /// Plays the stationary firing animation and spawns a ``Bullet``.
+    /// Plays the stationary firing animation and spawns a ``Bullet`` immediately on frame 1.
     func attack() {
         if action(forKey: Self.actionFireKey) != nil {
             return
         }
-        removeAllActions()
+        removeMovementActions()
 
+        let frameTime: TimeInterval = hasRifle ? 0.065 : 0.095
         let fireTextures = (1...2).map { SKTexture(imageNamed: "stormSix_standing_\($0)") }
         let bulletAction = SKAction.run { [weak self] in
             self?.spawnBullet()
         }
-        let fire1 = SKAction.animate(with: fireTextures, timePerFrame: 0.2)
+        let fire1 = SKAction.animate(with: fireTextures, timePerFrame: frameTime)
         let fire2 = SKAction.run { [weak self] in
             self?.texture = SKTexture(imageNamed: "stormSix_standing_1.png")
             self?.updateState()
         }
-        run(SKAction.sequence([fire1, bulletAction, fire2]), withKey: Self.actionFireKey)
+        run(SKAction.sequence([bulletAction, fire1, fire2]), withKey: Self.actionFireKey)
     }
 
-    /// Plays the 8-frame run-and-gun animation, spawning bullets at 4 cadence points along the stride.
+    /// Plays the 8-frame run-and-gun animation, spawning bullets at 4 snappy cadence points along the stride.
     func moveAndAttack() {
         if action(forKey: Self.actionWalkAndFireKey) != nil {
             return
         }
-        removeAllActions()
+        removeMovementActions()
         shouldExitMoveAndAttack = false
 
         let bulletAction = SKAction.run { [weak self] in
@@ -341,20 +392,21 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             }
         }
 
-        let fw1 = SKAction.animate(with: [SKTexture(imageNamed: "stormSix_walkP_shoot_1")], timePerFrame: 0.2)
+        let frameTime: TimeInterval = hasRifle ? 0.065 : 0.095
+        let fw1 = SKAction.animate(with: [SKTexture(imageNamed: "stormSix_walkP_shoot_1")], timePerFrame: frameTime)
         let fw2 = SKAction.animate(
-            with: (2...3).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: 0.2)
+            with: (2...3).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: frameTime)
         let fw3 = SKAction.animate(
-            with: (4...5).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: 0.2)
+            with: (4...5).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: frameTime)
         let fw4 = SKAction.animate(
-            with: (6...7).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: 0.2)
-        let fw5 = SKAction.animate(with: [SKTexture(imageNamed: "stormSix_walkP_shoot_8")], timePerFrame: 0.2)
+            with: (6...7).map { SKTexture(imageNamed: "stormSix_walkP_shoot_\($0)") }, timePerFrame: frameTime)
+        let fw5 = SKAction.animate(with: [SKTexture(imageNamed: "stormSix_walkP_shoot_8")], timePerFrame: frameTime)
         let fw6 = SKAction.run { [weak self] in
             self?.updateState()
         }
 
         let seq = SKAction.sequence([
-            fw1, bulletAction, fw2, bulletAction, fw3, bulletAction, fw4, bulletAction, fw5, fw6,
+            bulletAction, fw1, fw2, bulletAction, fw3, bulletAction, fw4, bulletAction, fw5, fw6,
         ])
         run(seq, withKey: Self.actionWalkAndFireKey)
     }
@@ -364,14 +416,21 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         if action(forKey: Self.actionJumpKey) != nil {
             return
         }
-        removeAllActions()
+        removeMovementActions()
+        coyoteTimer = 0
+        jumpBufferTimer = 0
 
         if let state {
             state.score += 2
         }
 
         guard let scene = self.scene as? GameScene else { return }
-        let impulse = CGVector(dx: 0, dy: scene.size.height / 1.5)
+        // Reset residual downward velocity so coyote/buffered jumps always reach full height.
+        if let v = physicsBody?.velocity, v.dy < 0 {
+            physicsBody?.velocity = CGVector(dx: v.dx, dy: 0)
+        }
+        let jumpScale: CGFloat = jumpBoostTimer > 0 ? 1.18 : 1.0
+        let impulse = CGVector(dx: 0, dy: (scene.size.height / 1.22) * jumpScale)
 
         let startJump = (1...2).map { SKTexture(imageNamed: "stormSix_jumpingP_\($0)") }
         let midJump = [SKTexture(imageNamed: "stormSix_jumpingP_3")]
@@ -387,20 +446,122 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
         run(SKAction.sequence([start, mid, end, finish]), withKey: Self.actionJumpKey)
         physicsBody?.applyImpulse(impulse)
+        SoundEngine.shared.play(.jump)
     }
 
-    /// Plays the 5-frame death animation (`stormSix_death_1`–`stormSix_death_5`) and triggers ``GameScene/gameOver()``.
+    /// Activates the glowing cyan energy shield absorbing `hits` incoming attacks.
+    func activateShield(hits: Int = 2) {
+        shieldHits = max(shieldHits, hits)
+        if childNode(withName: "shieldAura") == nil {
+            let radius = max(size.width, size.height) * 0.45
+            let ring = SKShapeNode(circleOfRadius: radius)
+            ring.name = "shieldAura"
+            ring.strokeColor = .cyan
+            ring.fillColor = UIColor.cyan.withAlphaComponent(0.14)
+            ring.lineWidth = 2.5
+            ring.zPosition = 4
+            let pulse = SKAction.sequence([
+                SKAction.fadeAlpha(to: 0.45, duration: 0.4),
+                SKAction.fadeAlpha(to: 0.9, duration: 0.4),
+            ])
+            ring.run(SKAction.repeatForever(pulse))
+            addChild(ring)
+        }
+    }
+
+    /// Deducts `amount` from ``GameData/health`` (unless absorbed by ``shieldHits``), applies knockback
+    /// and 1.0s invulnerability flash, and triggers ``death()`` if health reaches zero.
+    /// - Parameters:
+    ///   - amount: Damage points to deduct.
+    ///   - sourceX: X coordinate of the hazard for knockback direction.
+    func takeDamage(_ amount: Int32, fromX sourceX: CGFloat) {
+        guard !isInvulnerable, action(forKey: Self.actionDeathKey) == nil else { return }
+
+        if shieldHits > 0 {
+            shieldHits -= 1
+            if shieldHits == 0 {
+                childNode(withName: "shieldAura")?.removeFromParent()
+            }
+            if let scene = self.scene as? GameScene {
+                scene.showFloatingText("SHIELD!", at: position, color: .cyan)
+            }
+            isInvulnerable = true
+            knockbackTimer = 0.14
+            let knockDir: CGFloat = position.x >= sourceX ? 1 : -1
+            physicsBody?.velocity = CGVector(dx: knockDir * size.width * 1.8, dy: size.height * 1.1)
+            run(SKAction.sequence([
+                SKAction.wait(forDuration: 0.5),
+                SKAction.run { [weak self] in self?.isInvulnerable = false },
+            ]), withKey: "invulnerability")
+            return
+        }
+
+        let currentHealth = state?.health ?? 100
+        let remaining = max(0, currentHealth - amount)
+        state?.health = remaining
+
+        if remaining <= 0 {
+            if let state, state.lives > 0 {
+                state.lives -= 1
+            }
+            death()
+            return
+        }
+
+        isInvulnerable = true
+        knockbackTimer = 0.18
+        SoundEngine.shared.play(.hurt)
+        let knockDir: CGFloat = position.x >= sourceX ? 1 : -1
+        physicsBody?.velocity = CGVector(dx: knockDir * size.width * 2.2, dy: size.height * 1.4)
+
+        let blink = SKAction.sequence([
+            SKAction.fadeAlpha(to: 0.35, duration: 0.1),
+            SKAction.fadeAlpha(to: 1.0, duration: 0.1),
+        ])
+        let invulnSeq = SKAction.sequence([
+            SKAction.repeat(blink, count: 5),
+            SKAction.run { [weak self] in self?.isInvulnerable = false },
+        ])
+        run(invulnSeq, withKey: "invulnerability")
+    }
+
+    /// Plays the 5-frame death animation (`stormSix_death_1`–`stormSix_death_5`) and either respawns
+    /// at the active checkpoint (if lives remain) or triggers ``GameScene/gameOver()``.
     func death() {
-        guard let scene = self.scene as? GameScene else { return }
+        guard action(forKey: Self.actionDeathKey) == nil,
+              let scene = self.scene as? GameScene else { return }
         removeAllActions()
+        alpha = 1.0
+        isInvulnerable = false
         physicsBody?.isDynamic = true
+        physicsBody?.velocity = .zero
 
         let deathTextures = (1...5).map { SKTexture(imageNamed: "stormSix_death_\($0)") }
-        let anim = SKAction.animate(with: deathTextures, timePerFrame: 0.2)
+        let anim = SKAction.animate(with: deathTextures, timePerFrame: 0.16)
         let completion = SKAction.run { [weak scene] in
-            scene?.gameOver()
+            scene?.handlePlayerDeathCompleted()
         }
         run(SKAction.sequence([anim, completion]), withKey: Self.actionDeathKey)
+    }
+
+    /// Resets Storm Six at `spawnPoint` with full health and brief spawn invulnerability.
+    func resetForRespawn(at spawnPoint: CGPoint) {
+        removeAllActions()
+        alpha = 1.0
+        position = spawnPoint
+        physicsBody?.velocity = .zero
+        currentState = .standing
+        texture = SKTexture(imageNamed: "stormSix_standing_1.png")
+
+        isInvulnerable = true
+        let blink = SKAction.sequence([
+            SKAction.fadeAlpha(to: 0.4, duration: 0.1),
+            SKAction.fadeAlpha(to: 1.0, duration: 0.1),
+        ])
+        run(SKAction.sequence([
+            SKAction.repeat(blink, count: 6),
+            SKAction.run { [weak self] in self?.isInvulnerable = false },
+        ]), withKey: "invulnerability")
     }
 
     /// Synchronizes ``currentState`` back to `.standing` or `.idle` after an animation completes.

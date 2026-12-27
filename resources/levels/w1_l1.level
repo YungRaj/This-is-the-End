@@ -1,0 +1,91 @@
+# World 1, Level 1 — NEON OUTSKIRTS (7 Screens / 112 Tiles)
+HEADER 1 1 7 18 background1 platform1
+T NEON OUTSKIRTS
+SPAWN 1 2
+GOAL 107 2
+
+# === ACT 1: Instant Action Intro (Coins, Mystery Block, Crate, First Patrol) ===
+P 0 0 16
+C 3 2 3
+B 4 6 mystery 1
+B 6 6 coins 2
+E 8 1 taserBot
+B 10 1 wood 1
+C 10 4 2
+B 12 6 mystery 1
+E 13 1 taserBot
+
+# === ACT 2: Jump Pad Skyline Shortcut (row 7) vs. Lower Street (row 0) ===
+J 15 1
+C 16 6 1
+C 17 8 2
+# High rooftop bonus route (reached via Jump Pad at col 15)
+P 18 7 12
+C 19 9 3
+B 21 13 mystery 2
+C 24 9 4
+E 23 8 alienA
+B 26 13 coins 2
+E 28 8 taserBot
+# Lower street route (spikes + destructible wood crates + ambush)
+P 18 0 18
+C 20 3 3
+H 21 1 1
+B 24 1 wood 1
+C 25 2 3
+E 27 1 taserBot
+B 29 1 wood 1
+H 31 1 1
+C 31 4 2
+E 33 1 alienA
+
+# === ACT 3: Crumbling Overpass & Dual Moving Skyline Ferries ===
+F 37 0 3
+C 37 3 3
+M 41 0 2 4 0 3.6
+C 43 3 4
+M 49 1 2 4 0 3.8
+C 51 4 4
+
+# === ACT 4: Mid-Level Checkpoint & Artillery Plaza ===
+P 56 0 22
+CHECKPOINT 58 1
+C 59 3 3
+B 60 6 mystery 1
+B 64 1 metal 1
+H 67 1 1
+C 67 4 2
+E 66 1 missileBot
+# Elevated sniper balcony (row 7 -> 6.0 full tiles clearance above row 0!)
+P 62 7 8
+B 64 13 mystery 1
+B 66 13 coins 2
+C 63 9 5
+E 65 8 taserBot
+E 69 8 alienA
+E 71 1 taserBot
+E 73 1 alienA
+J 75 1
+C 76 7 2
+
+# === ACT 5: Vertical Elevator, Crumbling Catwalk & Neon Finale ===
+M 79 1 2 0 6 3.4
+C 79 8 2
+P 82 7 7
+C 83 9 4
+B 85 13 mystery 1
+E 86 8 alienA
+F 90 7 3
+C 90 10 3
+P 82 0 30
+C 84 3 3
+H 86 1 1
+B 89 1 wood 1
+C 90 3 3
+E 92 1 taserBot
+B 95 6 coins 2
+B 97 6 mystery 1
+E 97 1 missileBot
+C 99 3 3
+E 101 1 alienA
+E 104 1 taserBot

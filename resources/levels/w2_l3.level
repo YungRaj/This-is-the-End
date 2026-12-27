@@ -1,0 +1,48 @@
+# World 2, Level 3 — IRON CITADEL (7 Screens / 112 Tiles)
+HEADER 2 3 7 18 background2 platform2
+T IRON CITADEL
+SPAWN 1 2
+GOAL 107 2
+
+# === ACT 1: Citadel Approach ===
+P 0 0 16
+B 4 6 mystery 1
+H 8 1 1
+B 11 1 wood 1
+E 13 1 missileBot
+J 15 1
+
+# === ACT 2: Crumbling Drawbridge & High Rampart (row 7 over row 0 = 6 tiles open!) ===
+F 17 0 3
+P 21 7 10
+B 25 13 mystery 2
+E 26 8 alienA
+P 21 0 15
+H 24 1 2
+B 28 1 metal 1
+E 30 1 taserBot
+E 33 1 missileBot
+
+# === ACT 3: Mid-Citadel Checkpoint & Armory ===
+M 37 0 2 4 0 3.3
+C 39 3 3
+P 44 0 16
+CHECKPOINT 46 1
+B 50 6 mystery 2
+B 53 6 coins 2
+E 56 1 alienA
+F 61 0 3
+M 65 0 2 4 0 3.4
+C 67 3 3
+
+# === ACT 4: Iron Citadel Boss Arena (row 7 side balconies over row 0 = 6 tiles open!) ===
+P 72 0 40
+P 78 7 6
+P 92 7 6
+J 75 1
+J 100 1
+B 80 13 mystery 1
+B 94 13 coins 2
+E 80 8 taserBot
+E 94 8 alienA
+BOSS 88 1

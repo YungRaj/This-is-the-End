@@ -26,6 +26,18 @@ struct PhysicsCategory {
     static let item: UInt32 = 0x1 << 5
     /// Player-fired projectiles.
     static let bullet: UInt32 = 0x1 << 6
+    /// Enemy-fired projectiles (`taserBot_projectile`, `missileBot_missile`, `alienA_projectile`).
+    static let enemyBullet: UInt32 = 0x1 << 7
+    /// Level exit goal portal.
+    static let goal: UInt32 = 0x1 << 8
+    /// Floor hazard spikes / energy traps.
+    static let hazard: UInt32 = 0x1 << 9
+    /// Mid-level checkpoint beacon.
+    static let checkpoint: UInt32 = 0x1 << 10
+    /// High-launch jump pad / boost spring.
+    static let jumpPad: UInt32 = 0x1 << 11
+    /// Crumbling / falling bridge platform (`F` directive).
+    static let fallingBridge: UInt32 = 0x1 << 12
 }
 
 /// Application-wide `NotificationCenter` event names for HUD updates and lifecycle coordination.
@@ -50,12 +62,56 @@ extension Notification.Name {
     static let gameOver = Notification.Name("gameOver")
     /// Posted by ``GameScene`` when gameplay is paused.
     static let gamePause = Notification.Name("pauseGame")
+    /// Posted by ``GameScene`` when the player reaches the level exit portal.
+    static let gameLevelCompleted = Notification.Name("levelCompleted")
+    /// Posted by ``GameScene`` when the player completes the final level of a world.
+    static let gameWorldCompleted = Notification.Name("worldCompleted")
     /// Posted by ``InterruptGameMenuVC`` to persist the active ``GameData`` slot.
     static let gameSave = Notification.Name("saveGame")
     /// Posted by ``AppDelegate`` when the app resigns active while on the main menu.
     static let mainMenuPauseFrame = Notification.Name("mainMenuPauseFrame")
     /// Posted by ``AppDelegate`` when the app returns to foreground while on the main menu.
     static let mainMenuResumeFrame = Notification.Name("mainMenuResumeFrame")
+}
+
+/// Safely disables a SpriteKit `SKPhysicsBody` immediately (clearing all masks so no further
+/// contacts or collisions occur during the current Box2D step) and detaches it on the next run-loop turn
+/// to prevent SpriteKit from leaving orphaned "ghost" collision fixtures behind.
+func disablePhysicsSafely(on node: SKNode) {
+    if let body = node.physicsBody {
+        body.categoryBitMask = 0
+        body.collisionBitMask = 0
+        body.contactTestBitMask = 0
+        body.isDynamic = false
+        body.velocity = .zero
+    }
+    DispatchQueue.main.async { [weak node] in
+        node?.physicsBody = nil
+    }
+}
+
+/// Builds an 8-vertex convex chamfered-corner `SKPhysicsBody` centered at `(0, 0)`.
+///
+/// Beveling the bottom corners prevents Box2D "ghost vertex" snagging when dynamic characters
+/// slide across adjacent static tiles, blocks, or moving-platform edges.
+func makeChamferedPhysicsBody(size: CGSize) -> SKPhysicsBody {
+    let hw = size.width * 0.5
+    let hh = size.height * 0.5
+    let cx = min(hw * 0.25, hh * 0.15)
+    let cy = min(hh * 0.12, hw * 0.25)
+
+    let path = CGMutablePath()
+    path.move(to: CGPoint(x: -hw + cx, y: -hh))
+    path.addLine(to: CGPoint(x: hw - cx, y: -hh))
+    path.addLine(to: CGPoint(x: hw, y: -hh + cy))
+    path.addLine(to: CGPoint(x: hw, y: hh - cy))
+    path.addLine(to: CGPoint(x: hw - cx, y: hh))
+    path.addLine(to: CGPoint(x: -hw + cx, y: hh))
+    path.addLine(to: CGPoint(x: -hw, y: hh - cy))
+    path.addLine(to: CGPoint(x: -hw, y: -hh + cy))
+    path.closeSubpath()
+
+    return SKPhysicsBody(polygonFrom: path)
 }
 
 /// Checks whether a node overlaps any platform or block rectangle in its owning ``GameScene``.

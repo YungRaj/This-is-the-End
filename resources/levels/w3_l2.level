@@ -1,0 +1,50 @@
+# World 3, Level 2 — SOLAR ARRAY (7 Screens / 112 Tiles)
+HEADER 3 2 7 18 background3 platform3
+T SOLAR ARRAY
+SPAWN 1 2
+GOAL 107 4
+
+# === ACT 1: Solar Collector Launch ===
+P 0 0 11
+B 4 6 mystery 1
+J 9 1
+C 10 6 2
+P 12 4 10
+E 16 5 alienA
+H 19 5 1
+
+# === ACT 2: Crumbling Solar Catwalks ===
+F 23 4 3
+C 24 7 2
+P 27 4 10
+B 31 10 mystery 1
+E 32 5 missileBot
+F 38 4 3
+M 42 3 2 4 0 3.2
+C 44 6 3
+
+# === ACT 3: Checkpoint & Dual Orbital Tracks (row 9 over row 2 = 6 tiles open!) ===
+P 49 2 12
+CHECKPOINT 51 3
+B 54 8 mystery 2
+E 57 3 taserBot
+M 62 2 2 0 7 3.2
+P 66 9 12
+B 70 15 coins 3
+E 72 10 alienA
+P 66 2 16
+H 70 3 2
+B 74 3 wood 1
+E 77 3 missileBot
+J 80 3
+
+# === ACT 4: Array Core Finale (row 9 over row 2 = 6 tiles open!) ===
+P 84 2 28
+P 89 9 7
+B 92 15 mystery 1
+H 90 3 1
+F 97 9 3
+E 92 10 taserBot
+E 95 3 alienA
+E 100 3 missileBot
+E 103 3 alienA

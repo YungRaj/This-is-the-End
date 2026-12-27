@@ -1,0 +1,46 @@
+# World 2, Level 1 — CANYON OUTPOST (6 Screens / 96 Tiles)
+HEADER 2 1 6 18 background2 platform2
+T CANYON OUTPOST
+SPAWN 1 2
+GOAL 91 2
+
+# === ACT 1: Canyon Rim Entry ===
+P 0 0 12
+B 5 6 mystery 1
+C 7 3 3
+E 9 1 alienA
+F 13 0 3
+
+# === ACT 2: Canyon Ferry & Lower Mesa ===
+M 17 0 2 4 0 3.6
+C 19 3 3
+P 24 0 14
+H 27 1 1
+B 30 1 wood 1
+B 34 6 coins 2
+E 32 1 missileBot
+E 35 1 alienA
+
+# === ACT 3: Vertical Lift & Checkpoint Ridge ===
+M 39 1 2 0 3 3.2
+C 39 6 2
+P 42 4 12
+CHECKPOINT 44 5
+B 47 10 mystery 1
+E 49 5 taserBot
+C 51 6 3
+F 55 4 3
+
+# === ACT 4: Canyon Ambush & Outpost Finale (row 7 over row 0 = 6 tiles open!) ===
+P 60 0 36
+P 66 7 7
+H 64 1 1
+B 68 13 mystery 1
+B 74 1 wood 1
+H 77 1 2
+J 80 1
+C 81 8 3
+E 69 8 alienA
+E 72 1 taserBot
+E 82 1 missileBot
+E 86 1 alienA

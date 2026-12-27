@@ -1,0 +1,51 @@
+# World 2, Level 2 — MESA GAUNTLET (7 Screens / 112 Tiles)
+HEADER 2 2 7 18 background2 platform2
+T MESA GAUNTLET
+SPAWN 1 2
+GOAL 107 4
+
+# === ACT 1: Stepped Mesa Cliffs ===
+P 0 0 10
+B 4 6 mystery 1
+J 8 1
+P 11 3 10
+C 13 5 3
+E 16 4 alienA
+H 19 4 1
+
+# === ACT 2: Crumbling Ravine & Watchtower (row 10 over row 3 = 6 tiles open!) ===
+F 22 3 3
+P 26 3 12
+P 30 10 6
+B 32 16 mystery 1
+E 31 11 taserBot
+B 29 4 wood 1
+E 34 4 missileBot
+J 36 4
+
+# === ACT 3: Checkpoint & Canyon Ferry Chain ===
+P 40 2 10
+CHECKPOINT 42 3
+B 45 8 mystery 1
+M 51 2 2 4 0 3.4
+C 53 5 3
+F 58 2 3
+M 62 2 2 4 0 3.5
+C 64 5 3
+
+# === ACT 4: Mesa Fortress Finale (row 9 over row 2 = 6 tiles open!) ===
+P 70 2 42
+P 76 9 8
+B 79 15 coins 2
+H 75 3 1
+B 85 3 wood 1
+E 79 10 missileBot
+E 87 3 alienA
+P 90 9 7
+B 93 15 mystery 1
+H 92 3 2
+J 98 3
+C 99 10 3
+E 92 10 alienA
+E 95 3 missileBot
+E 102 3 taserBot

@@ -1,0 +1,60 @@
+# World 3, Level 3 — COMMAND DECK (8 Screens / 128 Tiles)
+HEADER 3 3 8 18 background3 platform3
+T COMMAND DECK
+SPAWN 1 2
+GOAL 122 2
+
+# === ACT 1: Orbital Breach ===
+P 0 0 16
+B 4 6 mystery 1
+H 7 1 1
+B 10 1 wood 1
+E 13 1 missileBot
+J 15 1
+
+# === ACT 2: High Security Deck (row 7 over row 0 = 6 tiles open!) ===
+P 18 7 12
+B 22 13 mystery 2
+E 24 8 alienA
+E 27 8 taserBot
+P 18 0 16
+H 22 1 2
+B 26 1 metal 1
+E 29 1 missileBot
+E 32 1 alienA
+
+# === ACT 3: Crumbling Reactor Span & Hover Lifts (row 7 over row 0 = 6 tiles open!) ===
+F 35 0 3
+M 39 0 2 4 0 3.2
+C 41 3 3
+M 46 1 2 0 6 3.2
+P 50 7 10
+B 54 13 coins 2
+E 56 8 alienA
+P 50 0 14
+H 54 1 2
+E 59 1 missileBot
+
+# === ACT 4: Command Checkpoint & Armory ===
+P 66 0 16
+CHECKPOINT 68 1
+B 72 6 mystery 2
+B 75 6 coins 2
+C 73 3 4
+F 83 0 3
+M 87 0 2 4 0 3.2
+C 89 3 3
+
+# === ACT 5: Final Villain V Showdown (row 7 side balconies over row 0 = 6 tiles open!) ===
+P 94 0 34
+P 100 7 6
+P 112 7 6
+J 97 1
+J 118 1
+B 102 13 mystery 1
+B 114 13 mystery 1
+C 102 9 2
+C 114 9 2
+E 102 8 alienA
+E 114 8 missileBot
+BOSS 109 1

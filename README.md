@@ -24,7 +24,6 @@ Play as **Storm Six**, an armored soldier fighting through a neon cyberpunk city
 
 - [✨ Highlights](#-highlights)
 - [🗺️ The Campaign](#️-the-campaign)
-- [👾 Enemy Roster](#-enemy-roster)
 - [🎮 Controls](#-controls)
 - [🏗️ Architecture](#️-architecture)
 - [🧱 Level Format](#-level-format)
@@ -43,7 +42,7 @@ Play as **Storm Six**, an armored soldier fighting through a neon cyberpunk city
 | 🕹️ **Tight platforming** | Foot-sensor ground detection, coyote time, jump buffering, and no accidental mid-air jumps. Jump off rising lifts and ride ferries naturally. |
 | 🗺️ **SNES-style level engine** | Levels are compact text "object streams" rasterized into a 1-byte-per-tile grid, with `O(1)` collision and AI queries. A full level is under 2 KB. |
 | 👾 **Data-driven enemy AI** | A table of `EnemySpec`s, like SNES sprite behavior tables, plus five behavior routines: walker, crawler, turret, flyer and burrower. Telegraphed attacks give you time to react. |
-| 🌍 **World-themed enemies** | Every world has its own creatures: police drones and turrets in the city, yetis and ice crawlers on the peaks, vultures and sandworms in the desert. |
+| 🌍 **World-themed enemies** | Each world has its own cast of creatures to match its setting, alongside a shared core of robots and aliens. |
 | 👑 **Boss fights** | Villain V guards each world finale and gets an enraged Phase 2 at half health. |
 | 🚧 **Moving platforms** | Platforms move on deterministic cosine curves (SNES sine-table style), so their position at any future moment is known exactly. |
 | 🔊 **Procedural 16-bit audio** | `SoundEngine` synthesizes 13 sound effects and a looping chiptune soundtrack at runtime from square, triangle and sawtooth waves. No audio files. |
@@ -63,29 +62,6 @@ Three worlds of three levels each. The third level of every world is a **Villain
 | **3** | 🏜️ Desert canyon | Docking Bay · Solar Array · **Command Deck** 👑 | Hull breaches, orbital lifts, crumbling catwalks, sandworm ambushes |
 
 Levels contain mystery and coin blocks, destructible wood crates, metal blocks, laser spikes, jump pads, crumbling bridges, moving ferries and lifts, mid-level checkpoints, upper bonus routes, and an animated exit portal.
-
----
-
-## 👾 Enemy Roster
-
-<div align="center">
-<img src="screenshots/enemies_roster.png" alt="Security Drone, Sentry Turret, Frost Yeti, Ice Crawler, Desert Vulture, Sandworm, Villain V">
-</div>
-
-| Enemy | World | Behavior | How to beat it |
-| :--- | :---: | :--- | :--- |
-| **Taser Bot** | All | Patrols and fires fast electric bolts | Shoot or stomp |
-| **Missile Bot** | All | Slow, heavy artillery bot with a long wind-up | Close the gap during the telegraph |
-| **Alien A** | All | Fast plasma-spitting alien that leaps gaps | Shoot or stomp |
-| **Security Drone** | 🌃 1 | Hovers on a sine wave, flashes red, then dive-bombs you | Keep moving and shoot it in its dive |
-| **Sentry Turret** | 🌃 1 | Stationary gun that fires 3-shot bursts | Jump the burst. Armored: stomps only chip it |
-| **Frost Yeti** | 🏔️ 2 | Crouches, then pounces in huge arcs | Shoot it while it's crouched |
-| **Ice Crawler** | 🏔️ 2 | Icicle-shelled crawler that charges when close | **Don't stomp it!** Shoot it |
-| **Desert Vulture** | 🏜️ 3 | Circles overhead, then swoops faster than a drone | Time your shots on the swoop |
-| **Sandworm** | 🏜️ 3 | A harmless-looking sand mound that erupts when you're near | Back off, then shoot it while it's up |
-| **Villain V** 👑 | Bosses | Fires missile salvos; enraged at 50% HP with faster double shots | Dodge salvos and keep firing |
-
-Enemies are sized from their art's true aspect ratio, so sprites are never squashed or stretched.
 
 ---
 

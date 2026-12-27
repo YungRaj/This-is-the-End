@@ -1,415 +1,310 @@
-# This is the End
+<div align="center">
 
-A 2D side-scrolling action platformer for iOS (iPhone and iPad), inspired by *Super Mario World* (SNES). Designed by **Parker Graham** and developed by **Ilhan Raja**.
+# 🌆 This is the End
 
-Play as **Storm Six**, a custom armed protagonist fighting alien and robotic enemies across multiple worlds, collecting coins, power-ups, and badges while tracking progress across save slots and Game Center achievements.
+**A 16-bit-style side-scrolling action platformer for iPhone & iPad, built in pure Swift.**
 
-**Completion Rate:** ~70%  
-**Platform:** iOS 15.0+ (iPhone & iPad, Landscape)  
-**Language:** Swift  
-**Build System:** Bazel 8+ (Bzlmod + `rules_apple` + `rules_swift`)
+*Inspired by Super Mario World, Mega Man X and Contra III. Designed by **Parker Graham**, developed by **Ilhan Raja**.*
 
----
+![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)
+![Platform](https://img.shields.io/badge/iOS-15%2B-000000?logo=apple&logoColor=white)
+![SpriteKit](https://img.shields.io/badge/Engine-SpriteKit-1575F9)
+![Bazel](https://img.shields.io/badge/Build-Bazel%208-43A047?logo=bazel&logoColor=white)
+![Levels](https://img.shields.io/badge/Campaign-3%20worlds%20%C2%B7%209%20levels-8E44AD)
 
-## Table of Contents
+<img src="screenshots/main_title.png" width="49%" alt="Main title"> <img src="screenshots/game_play.png" width="49%" alt="Gameplay">
 
-- [Screenshots](#screenshots)
-- [Gameplay Mechanics](#gameplay-mechanics)
-  - [Controls](#controls)
-  - [Player State Machine](#player-state-machine)
-  - [Physics & Collision System](#physics--collision-system)
-  - [Collectibles, Power-Ups, Badges & Achievements](#collectibles-power-ups-badges--achievements)
-- [Architecture (MVC)](#architecture-mvc)
-  - [Directory Layout](#directory-layout)
-  - [Screen Navigation Flow](#screen-navigation-flow)
-  - [Class Reference](#class-reference)
-  - [Notification & Event Bus](#notification--event-bus)
-  - [Persistence & Serialization](#persistence--serialization)
-- [Assets & Resource Pipeline](#assets--resource-pipeline)
-- [Building, Running & Testing (Bazel)](#building-running--testing-bazel)
-  - [Prerequisites](#prerequisites)
-  - [Common Commands](#common-commands)
-  - [Bazel Target Architecture](#bazel-target-architecture)
-  - [Troubleshooting](#troubleshooting)
-- [Testing Suite](#testing-suite)
-- [Code Style & Static Analysis](#code-style--static-analysis)
-- [Roadmap & Remaining Work (~30%)](#roadmap--remaining-work-30)
+</div>
 
 ---
 
-## Screenshots
+Play as **Storm Six**, an armored soldier fighting through a neon cyberpunk city, frozen mountain peaks and a scorching desert. Run, gun, stomp, ride ferries across bottomless pits, and take down **Villain V** at the end of every world.
 
-| Main Title | Select Game Menu |
-| :---: | :---: |
-| ![Main Title](screenshots/main_title.png) | ![Select Game Menu](screenshots/select_game_menu.png) |
-| *11-frame animated pixel-art title screen with Play, Help, and Settings* | *5 save slots with world thumbnails, Create/New/Play actions, and Store access* |
+## 📖 Contents
 
-| Loading Screen | Gameplay |
-| :---: | :---: |
-| ![Loading Screen](screenshots/loading_game.png) | ![Gameplay](screenshots/game_play.png) |
-| *21-frame animated firing-range loading sequence with cancel option* | *SpriteKit side-scrolling combat with HUD, mystery blocks, enemies, and touch controls* |
+- [✨ Highlights](#-highlights)
+- [🗺️ The Campaign](#️-the-campaign)
+- [👾 Enemy Roster](#-enemy-roster)
+- [🎮 Controls](#-controls)
+- [🏗️ Architecture](#️-architecture)
+- [🧱 Level Format](#-level-format)
+- [🚀 Build, Run & Test](#-build-run--test)
+- [🤖 Autopilot Playtester](#-autopilot-playtester)
+- [🎨 Art Pipeline](#-art-pipeline)
+- [📁 Project Layout](#-project-layout)
+- [🛣️ Roadmap](#️-roadmap)
 
 ---
 
-## Gameplay Mechanics
+## ✨ Highlights
 
-### Controls
-
-All gameplay inputs are handled by translucent on-screen `SKButton` controls rendered directly inside `GameScene` with multitouch enabled (allowing simultaneous run-and-gun and jumping):
-
-| Control | Position (Landscape) | Action |
-| :--- | :--- | :--- |
-| **Fire** | Bottom-left | Fires a projectile (`player_bullet`) in Storm Six's facing direction; can be held while walking for run-and-gun (`moveAndAttack`). |
-| **Jump** | Bottom-left (next to Fire) | Applies a vertical physics impulse scaled to screen height, runs the 6-frame jump animation, and awards `+2` score. |
-| **Left Arrow** | Bottom-right | Flips Storm Six (`xScale = -1.0`) and moves left with an 8-frame walk cycle. |
-| **Right Arrow** | Bottom-right (far right) | Faces Storm Six right (`xScale = 1.0`) and moves right with an 8-frame walk cycle. |
-| **Pause** | Top-left | Pauses the `SKView` and presents the `InterruptGameMenuVC` pause overlay. |
-
-> `SKButton` handles `touchesBegan`, `touchesEnded`, and `touchesCancelled` so controls never get stuck if a finger drags off a button or a system gesture interrupts input.
-
-### Player State Machine
-
-`Player` (`src/models/Player.m`) manages movement and combat through a 6-state finite state machine evaluated every frame in `-[Player action]`:
-
-```mermaid
-stateDiagram-v2
-    [*] --> Standing
-    Standing --> Walking : Move
-    Standing --> Fire : Fire
-    Standing --> FireAndWalking : Move + Fire
-    Standing --> Jumping : Jump
-    Standing --> Idle : Airborne (dy != 0)
-
-    Idle --> Standing : Landed (dy ≈ 0)
-    Idle --> Walking : Move
-    Idle --> Fire : Fire
-    Idle --> FireAndWalking : Move + Fire
-
-    Walking --> FireAndWalking : Fire
-    Walking --> Jumping : Jump (if standing)
-    Walking --> Standing : Release (if standing)
-    Walking --> Idle : Release (if airborne)
-
-    Fire --> FireAndWalking : Move
-    Fire --> Walking : Move (release Fire)
-    Fire --> Jumping : Jump (if standing, release Fire)
-    Fire --> Standing : Animation complete (if standing)
-
-    FireAndWalking --> Fire : Release Move
-    FireAndWalking --> Walking : Release Fire
-    FireAndWalking --> Jumping : Jump (if standing)
-    FireAndWalking --> Standing : Release both
-
-    Jumping --> Fire : Fire mid-air
-    Jumping --> FireAndWalking : Move + Fire mid-air
-    Jumping --> Standing : Landing complete
-```
-
-### Physics & Collision System
-
-SpriteKit physics categories are defined in `src/app/GameAPI.h` using disjoint bitmasks:
-
-| Bitmask | Value | Assigned To |
-| :--- | :---: | :--- |
-| `playerMask` | `0x1 << 0` | `Player` (Storm Six) |
-| `platformMask` | `0x1 << 1` | `Platform` tiles |
-| `levelMask` | `0x1 << 2` | Level boundary nodes |
-| `enemyMask` | `0x1 << 3` | `Enemy` instances (all `EnemyKind`s) |
-| `blockMask` | `0x1 << 4` | Interactive `Block` nodes (mystery blocks) |
-| `itemMask` | `0x1 << 5` | Collectable items (`Coin`, `PowerUp`, `Badge`) |
-| `bulletMask` | `0x1 << 6` | Player projectiles (`Bullet`) |
-
-**Contact Resolution (`-[GameScene didBeginContact:]`):**
-- **Player vs. Enemy:** If the player's origin is above the enemy's center (`player.frame.origin.y >= enemy.position.y`), the player stomps and destroys the enemy (`kills += 1`); otherwise, the player triggers `-[Player death]` (5-frame death animation → `Game Over`).
-- **Bullet vs. Enemy:** Destroys the enemy with a 6-frame explosion animation, increments `kills`, and removes the bullet.
-- **Bullet vs. Terrain/Block:** Triggers `-[Bullet explode]` at the impact point and removes the bullet.
-- **Player vs. Block:** If hit from underneath within the block's horizontal bounds, calls `-[Block activateBlock]`, animating the mystery block and spawning a randomized collectible above it.
-- **Player vs. Item:** Activates the `CollectableItem` (`Coin`, `PowerUp`, or `Badge`), plays the 3-frame sparkle pickup animation, and updates `GameData`.
-- **Out of Bounds:** If Storm Six falls outside the scene bounds (`![self intersectsNode:scene]`), `-[GameScene gameOver]` is triggered.
-
-### Collectibles, Power-Ups, Badges & Achievements
-
-When a mystery block (`BlockTypeMystery`) is activated, `randomItem()` in `src/app/GameAPI.m` spawns a collectible (`Badge`, `PowerUp`, or `Coin`) with horizontal launch velocity.
-
-#### Power-Ups (`PowerUpType` — 5 total)
-| Enum | Asset Prefix | Description |
-| :--- | :--- | :--- |
-| `Health` | `Health1–4.png` | Health restoration / boost |
-| `Attack` | `Attack1–4.png` | Attack power increase |
-| `Defense` | `Defense1–4.png` | Defense boost |
-| `Jump` | `Jump1–4.png` | Enhanced jump ability |
-| `Run` | `Run1–4.png` | Movement speed boost |
-
-#### Badges (`BadgeType` — 15 total)
-| Badge | Identifier | Badge | Identifier | Badge | Identifier |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `AttackBadge` | `Attack` | `LastStandBadge` | `LastStand` | `DownEnemyABadge` | `DownEnemyA` |
-| `AUpDDownBadge` | `AUpDDown` | `HealthBadge` | `Health` | `RunBadge` | `Run` |
-| `DUpADownBadge` | `DUpADown` | `RestoreHealthBadge` | `RestoreHealth` | `JumpBadge` | `Jump` |
-| `CloseCallBadge` | `CloseCall` | `CoinBadge` | `Coin` | `JumpAttackBadge` | `JumpAttack` |
-| `DodgeAttackBadge` | `DodgeAttack` | `PlusPUpTimeBadge` | `PlusPUpTime` | `GodBadge` | `God` |
-
-#### Game Center Achievements (`GameAchievement` — 14 total)
-| Category | Identifiers (`src/models/Achievement.m`) |
+| | |
 | :--- | :--- |
-| **Coins Collected** | `OneHundredCoins`, `OneThousandCoins`, `TenThousandCoins` |
-| **Enemies Defeated** | `FiftyKills`, `TwoHundredFiftyKills`, `OneThousandKills`, `TenThousandKills` |
-| **Shots Fired** | `OneThousandShotsFired`, `TenThousandShotsFired`, `OneHundredThousandShotsFired`, `OneMillionShotsFired` |
-| **Badges Used** | `TenBadgesUsed`, `TwentyFiveBadgesUsed`, `OneHundredBadgesUsed` |
+| 🕹️ **Tight platforming** | Foot-sensor ground detection, coyote time, jump buffering, and no accidental mid-air jumps. Jump off rising lifts and ride ferries naturally. |
+| 🗺️ **SNES-style level engine** | Levels are compact text "object streams" rasterized into a 1-byte-per-tile grid, with `O(1)` collision and AI queries. A full level is under 2 KB. |
+| 👾 **Data-driven enemy AI** | A table of `EnemySpec`s, like SNES sprite behavior tables, plus five behavior routines: walker, crawler, turret, flyer and burrower. Telegraphed attacks give you time to react. |
+| 🌍 **World-themed enemies** | Every world has its own creatures: police drones and turrets in the city, yetis and ice crawlers on the peaks, vultures and sandworms in the desert. |
+| 👑 **Boss fights** | Villain V guards each world finale and gets an enraged Phase 2 at half health. |
+| 🚧 **Moving platforms** | Platforms move on deterministic cosine curves (SNES sine-table style), so their position at any future moment is known exactly. |
+| 🔊 **Procedural 16-bit audio** | `SoundEngine` synthesizes 13 sound effects and a looping chiptune soundtrack at runtime from square, triangle and sawtooth waves. No audio files. |
+| 💥 **Juice** | Particle explosions, screen shake, combo multipliers, floating score text, parallax skylines and scenic props. |
+| 🧪 **Automated playtesting** | Built-in autopilot plays every level with a ballistic jump solver. Plus XCTest level-geometry validation and an XCUITest end-to-end playtest. |
 
 ---
 
-## Architecture (MVC)
+## 🗺️ The Campaign
 
-### Directory Layout
+Three worlds of three levels each. The third level of every world is a **Villain V boss arena**.
 
-```text
-This-is-the-End/
-├── .bazelrc                        # Bazel defaults + optional .bazelrc.user import
-├── .clang-format                   # Code formatting rules (Chromium-based, 4-space indent)
-├── .clang-tidy                     # Clang static analysis configuration
-├── .gitignore                      # Ignores macOS metadata, /bazel-* symlinks, .bazelrc.user
-├── BUILD.bazel                     # Root Bazel package: Resources, AppLib, Main, ThisIsTheEnd
-├── MODULE.bazel                    # Bzlmod dependencies (apple_support, rules_apple, rules_swift)
-├── MODULE.bazel.lock               # Reproducible Bzlmod lockfile
-├── README.md
-├── screenshots/                    # README screenshots
-├── resources/                      # App bundle assets & metadata
-│   ├── Info.plist                  # Bundle config, landscape orientation, GameKit capability
-│   ├── GameContents.plist          # World/level/monster/story configuration plist
-│   ├── LaunchScreen.xib            # Launch storyboard
-│   ├── Images.xcassets/            # iOS 15+ AppIcon asset catalog (iPhone, iPad, 1024px)
-│   └── imgs/                       # All 2D pixel-art sprites & UI graphics
-│       ├── animations/             # Explosions (1–6), sparkles (1–3), player_bullet
-│       ├── backgrounds/            # Worlds 1–7 backgrounds, 3-panel parallax sets, thumbnails
-│       ├── badges/                 # 15 badge icons
-│       ├── blocks/                 # Mystery block idle & activation frames (1–3)
-│       ├── buttons/                # UI buttons, arrows, pause/play/retry/shop symbols, borders
-│       ├── char/                   # Enemies (incl. world-themed drone/turret/yeti/crawler/vulture/sandworm), Storm Six, villain
-│       ├── gameStateMenu/          # Save slot labels (gamestate0–4)
-│       ├── gameText/               # HUD labels (coinsw, healthw, levelw, livesw, scorew, worldw)
-│       ├── loadingScreen/          # 21-frame firing-range animation (ls1–21)
-│       ├── menu/                   # 11-frame main menu animation (mm1–11) & launchscreen@1x/2x/3x
-│       ├── numbers/                # Pixel digits (1–9, 0w–9w)
-│       ├── platforms/              # World 1–7 platform tiles (platform1–7)
-│       ├── powerups/               # Animated power-up & coin frames (1–4 each)
-│       └── storeitems/             # Store headers & coin bundle graphics
-├── src/
-│   ├── app/                        # Entrypoint, lifecycle, shared constants & utilities
-│   ├── models/                     # Game state, persistence, entities, protocols
-│   ├── views/                      # SpriteKit scenes, HUD nodes, custom UIViews
-│   └── controllers/                # UIViewControllers for every screen & overlay
-└── tests/
-    ├── BUILD.bazel                 # Unit test (ios_unit_test) & UI test (ios_ui_test) targets
-    ├── ThisIsTheEndTests.swift     # XCTest unit test suite
-    └── ThisIsTheEndUITests.swift   # XCUITest end-to-end simulator playtest
-```
+| World | Setting | Levels | Signature hazards |
+| :---: | :--- | :--- | :--- |
+| **1** | 🌃 Neon City at night | Neon Outskirts · Skyline Rooftops · **Reactor Core** 👑 | Street pits, gapped skyline ferries, crane elevator, jump-pad rooftop routes |
+| **2** | 🏔️ Frozen Peaks | Canyon Outpost · Mesa Gauntlet · **Iron Citadel** 👑 | Crumbling ice bridges, vertical lifts, moat pits, ferry chains |
+| **3** | 🏜️ Desert canyon | Docking Bay · Solar Array · **Command Deck** 👑 | Hull breaches, orbital lifts, crumbling catwalks, sandworm ambushes |
 
-### Screen Navigation Flow
+Levels contain mystery and coin blocks, destructible wood crates, metal blocks, laser spikes, jump pads, crumbling bridges, moving ferries and lifts, mid-level checkpoints, upper bonus routes, and an animated exit portal.
 
-`TITEViewController` acts as the single root container view controller, swapping child view controllers with CoreAnimation `CATransition` and `UIViewController` transitions:
+---
+
+## 👾 Enemy Roster
+
+<div align="center">
+<img src="screenshots/enemies_roster.png" alt="Security Drone, Sentry Turret, Frost Yeti, Ice Crawler, Desert Vulture, Sandworm, Villain V">
+</div>
+
+| Enemy | World | Behavior | How to beat it |
+| :--- | :---: | :--- | :--- |
+| **Taser Bot** | All | Patrols and fires fast electric bolts | Shoot or stomp |
+| **Missile Bot** | All | Slow, heavy artillery bot with a long wind-up | Close the gap during the telegraph |
+| **Alien A** | All | Fast plasma-spitting alien that leaps gaps | Shoot or stomp |
+| **Security Drone** | 🌃 1 | Hovers on a sine wave, flashes red, then dive-bombs you | Keep moving and shoot it in its dive |
+| **Sentry Turret** | 🌃 1 | Stationary gun that fires 3-shot bursts | Jump the burst. Armored: stomps only chip it |
+| **Frost Yeti** | 🏔️ 2 | Crouches, then pounces in huge arcs | Shoot it while it's crouched |
+| **Ice Crawler** | 🏔️ 2 | Icicle-shelled crawler that charges when close | **Don't stomp it!** Shoot it |
+| **Desert Vulture** | 🏜️ 3 | Circles overhead, then swoops faster than a drone | Time your shots on the swoop |
+| **Sandworm** | 🏜️ 3 | A harmless-looking sand mound that erupts when you're near | Back off, then shoot it while it's up |
+| **Villain V** 👑 | Bosses | Fires missile salvos; enraged at 50% HP with faster double shots | Dodge salvos and keep firing |
+
+Enemies are sized from their art's true aspect ratio, so sprites are never squashed or stretched.
+
+---
+
+## 🎮 Controls
+
+On-screen multitouch buttons let you run, jump and shoot at the same time.
+
+| Button | Action |
+| :--- | :--- |
+| ⬅️ ➡️ | Run left / right (full air control) |
+| **JUMP** | Jump, with coyote time and a jump buffer so taps never get dropped |
+| **FIRE** | Shoot in your facing direction. Hold while running to run-and-gun |
+| ⏸️ | Pause menu (Resume · Save & Quit · Quit · Store) |
+
+**Tip:** land on top of an enemy to stomp it and bounce, Mario-style. Chained stomps build a combo multiplier.
+
+---
+
+## 🏗️ Architecture
+
+The app follows **Model–View–Controller**: UIKit controllers handle menus and navigation, and a single SpriteKit `GameScene` runs the gameplay.
 
 ```mermaid
 flowchart LR
-    Root["TITEViewController (Root Container)"] --> Main["MainMenuViewController"]
-    Main -->|Help| Help["HelpMenuVC"]
+    Root["TITEViewController<br/>(root container)"] --> Main["MainMenuViewController"]
+    Main -->|Help| Help["HelpMenuVC<br/>(Field Manual)"]
     Main -->|Settings| Settings["SettingsMenuVC"]
-    Main -->|Play| Select["GameStateMenuVC (5 Save Slots)"]
-    Help -->|Back| Main
-    Settings -->|Back| Main
-    Select -->|Back| Main
-    Select -->|Store Icon| Store["StoreViewController (Overlay)"]
-    Store -->|Back| Select
-    Select -->|Play Slot| Loading["LoadingGameScreenVC"]
-    Loading -->|Cancel| Select
-    Loading -->|Ready| Game["GameInstanceVC + GameScene (SpriteKit)"]
-    Game -->|Pause / Background| Pause["InterruptGameMenuVC (Paused)"]
-    Game -->|Player Death / Fall| Over["InterruptGameMenuVC (Game Over)"]
-    Pause -->|Play| Game
-    Pause -->|Save & Quit / Quit| Select
-    Over -->|Retry| Game
-    Over -->|Quit| Select
+    Main -->|Play| Select["GameStateMenuVC<br/>(5 save slots)"]
+    Select -->|Store| Store["StoreViewController"]
+    Select -->|Play slot| Loading["LoadingGameScreenVC"]
+    Loading --> Game["GameInstanceVC<br/>+ GameScene"]
+    Game -->|Pause / Game Over /<br/>Level Complete| Interrupt["InterruptGameMenuVC"]
+    Interrupt -->|Resume / Retry / Next| Game
+    Interrupt -->|Quit| Select
 ```
 
-### Class Reference
+```mermaid
+flowchart TD
+    File[".level file"] -->|GameLevel.parse| Level["GameLevel<br/>TileGrid (UInt8) + spawn tables"]
+    Level --> Scene["GameScene"]
+    Scene --> Player["Player<br/>(state machine + foot sensor)"]
+    Scene --> Enemies["Enemy × N<br/>(EnemySpec + behavior routine)"]
+    Scene --> Platforms["Static spans · ferries · lifts<br/>(cosine motion)"]
+    Scene --> FX["ParticleFX · LevelDecor · SoundEngine"]
+    Enemies -->|"O(1) ledge / wall / LOS queries"| Level
+```
 
-#### `src/app` — Application Core & Utilities
-| File | Responsibility |
+| Layer | Key types |
 | :--- | :--- |
-| `main.m` | Standard iOS `UIApplicationMain` entrypoint launching `AppDelegate`. |
-| `AppDelegate.h/.m` | Initializes the landscape-normalized `UIWindow`, installs `TITEViewController`, copies `GameContents.plist` to `NSCachesDirectory`, and dispatches pause/resume notifications on resign/background/foreground transitions. |
-| `GameAPI.h/.m` | Defines physics bitmasks, `NSNotificationCenter` keys, power-up/badge string constants, AABB collision helpers (`checkCollision`, `checkAllCollisions`), and collectible factory functions (`randomItem`, `randomPowerUp`, `randomBadge`, `newCoin`). |
-| `UIImage+Color.h/.m` | `UIImage` category providing `+[UIImage imageNamed:withColor:]` for color-burn image tinting. |
+| `src/app` | `AppDelegate`, `GameAPI` (physics categories, notifications, helpers), `SoundEngine` (procedural audio) |
+| `src/models` | `GameData` (save slots), `Player`, `Enemy` + `EnemySpec`, `GameLevel` + `TileGrid`, `Block`, `Bullet`, `Coin`, `PowerUp`, `Badge`, `Achievement` |
+| `src/views` | `GameScene`, `LevelDecor`, `ParticleFX`, `GameInfoPanel`, `SKNumberNode`, `SKButton`, `GameStateView` |
+| `src/controllers` | One `UIViewController` per screen or overlay (see the diagram above) |
 
-#### `src/models` — Data Models & Game Entities
-| File | Responsibility |
-| :--- | :--- |
-| `GameData.h/.m` | `NSSecureCoding` save-slot model storing `worlds`, `levels`, `lives`, `health`, `score`, `coins`, `kills`, `shotsFired`, `powerUps`, and `badges`. Posts HUD update notifications when stats mutate. |
-| `Player.h/.m` | Storm Six `SKSpriteNode` subclass implementing `<MovingObject, BulletDelegate, NSSecureCoding>`. Runs the movement/combat state machine, manages active bullets, and reports `GKAchievement` unlocks. |
-| `PlayerSettings.h/.m` | `NSSecureCoding` model for persisting player preferences in `NSDocumentDirectory`. |
-| `GameLevel.h/.m` | Data container for structured level definitions (planned for `GameContents.plist` loading). |
-| `Enemy.h/.m` | `SKSpriteNode <MovingObject>` representing alien, robot, and cyborg enemies with texture-based physics bodies and explosion death sequences. |
-| `Bullet.h/.m` | Player projectile with gravity-free physics, spawn-point collision check, and explosion animation on impact. |
-| `Block.h/.m` | Interactive mystery block that animates on underside impact and spawns randomized collectibles. |
-| `Platform.h/.m` | Static physics platform sprite node. |
-| `Coin.h/.m` | Spinning animated collectible coin (`<CollectableItem>`) that increments `GameData.coins`. |
-| `Badge.h/.m` | `NSSecureCoding` collectible badge (`<CollectableItem>`) added to `GameData.badges`. |
-| `PowerUp.h/.m` | `NSSecureCoding` animated collectible power-up (`<CollectableItem>`) added to `GameData.powerUps`. |
-| `Achievement.h/.m` | `GKAchievement` subclass mapping string identifiers to the 14 `GameAchievement` milestones. |
-| `MovingObject.h` | Protocol (`action`, `move`, `attack`, `moveAndAttack`, `jump`, `death`) shared by `Player` and `Enemy`. |
-| `CollectableItem.h` | Protocol (`activate`) shared by `Coin`, `Badge`, and `PowerUp`. |
-| `BulletDelegate.h` | Delegate protocol (`removeBullet:`) used by `Bullet` to notify `Player` upon removal. |
+Every public type and method has `///` doc comments, so you can generate API docs with DocC or Doxygen.
 
-#### `src/views` — SpriteKit Scenes & Custom Views
-| File | Responsibility |
-| :--- | :--- |
-| `GameScene.h/.m` | Main `SKScene <SKPhysicsContactDelegate>` hosting the scrolling `level` node, 3-panel parallax backgrounds, platforms, mystery blocks, enemies, player, HUD panels, touch controls, camera centering, and physics contact resolution. |
-| `GameInfoPanel.h/.m` | Composite `SKSpriteNode` pairing a pixel-art label (`worldw`, `levelw`, `livesw`, `healthw`, `scorew`, `coinsw`) with an `SKNumberNode` that listens to `NSNotificationCenter` for live updates. |
-| `SKNumberNode.h/.m` | Renders arbitrary integers using pixel digit textures (`0w–9w`), supporting optional zero-padding (for Score), bounds-safe digit clamping, and automatic clearing when digit count decreases. |
-| `SKButton.h/.m` | Interactive `SKSpriteNode` button with highlight blend feedback and clean `touchesEnded`/`touchesCancelled` state reset. |
-| `GameStateView.h/.m` | Custom `UIView` card representing a single save slot (empty `CREATE` state vs. populated `WORLD N` thumbnail + `PLAY`/`NEW` buttons). |
+<details>
+<summary><b>Physics categories</b></summary>
 
-#### `src/controllers` — View Controllers
-| File | Responsibility |
-| :--- | :--- |
-| `TITEViewController.h/.m` | Root container VC holding the active `GameData` selection, `gameCenterEnabled` flag, and `kGameNotificationSave` listener. |
-| `MainMenuViewController.h/.m` | Hosts the 11-frame animated title screen, Game Center `GKLocalPlayer` authentication, and navigation to Play, Help, and Settings. |
-| `GameStateMenuVC.h/.m` | Displays 5 `GameStateView` slots, handles slot creation/overwrite via `UIAlertController`, and launches the Store overlay or Loading screen. |
-| `LoadingGameScreenVC.h/.m` | Plays the 21-frame firing-range animation while instantiating `GameInstanceVC`, supporting cancellation back to the Select Game menu. |
-| `GameInstanceVC.h/.m` | Hosts the `SKView` presenting `GameScene`, listens for pause/resume/game-over notifications, and presents `InterruptGameMenuVC` without stacking duplicate overlays. |
-| `InterruptGameMenuVC.h/.m` | Modal overlay for **Paused** (`Play`, `Save and Quit`, `Quit`, `Store`) and **Game Over** (`Retry`, `Quit`, `Store`) states. |
-| `StoreViewController.h/.m` | Animated slide-in overlay displaying a 3-column `UIScrollView` catalog of Coins, Power-Ups, and Badges. |
-| `HelpMenuVC.h/.m` | Help menu shell with striped border chrome and Back navigation. |
-| `SettingsMenuVC.h/.m` | Settings menu shell with striped border chrome and Back navigation. |
+| Category | Bit | Used by |
+| :--- | :---: | :--- |
+| `player` | 0 | Storm Six |
+| `platform` | 1 | Static spans, ferries, lifts |
+| `level` | 2 | Level bounds |
+| `enemy` | 3 | All enemies |
+| `block` | 4 | Mystery / coin / wood / metal blocks |
+| `item` | 5 | Coins, power-ups, badges |
+| `bullet` | 6 | Player shots |
+| `enemyBullet` | 7 | Enemy shots |
+| `goal` | 8 | Exit portal |
+| `hazard` | 9 | Laser spikes |
+| `checkpoint` | 10 | Checkpoint beacons |
+| `jumpPad` | 11 | Jump pads |
+| `fallingBridge` | 12 | Crumbling bridges |
 
-### Notification & Event Bus
+</details>
 
-Decoupled communication between models, SpriteKit scenes, and view controllers uses `NSNotificationCenter` constants declared in `src/app/GameAPI.h`:
+<details>
+<summary><b>Persistence</b></summary>
 
-| Notification Key | Publisher | Subscriber(s) | Purpose |
-| :--- | :--- | :--- | :--- |
-| `kGameNotificationWorld` | `GameData` | `GameInfoPanel` | Updates World HUD value |
-| `kGameNotificationLevel` | `GameData` | `GameInfoPanel` | Updates Level HUD value |
-| `kGameNotificationLives` | `GameData` | `GameInfoPanel` | Updates Lives HUD value |
-| `kGameNotificationHealth` | `GameData` | `GameInfoPanel` | Updates Health HUD value |
-| `kGameNotificationScore` | `GameData` | `GameInfoPanel` | Updates Score HUD value |
-| `kGameNotificationCoins` | `GameData` | `GameInfoPanel` | Updates Coins HUD value |
-| `kGameNotificationPause` | `GameScene` | `GameInstanceVC` | Presents Pause menu overlay |
-| `kGameNotificationResume` | `InterruptGameMenuVC` | `GameInstanceVC` | Unpauses `SKView` |
-| `kGameNotificationOver` | `GameScene` | `GameInstanceVC` | Presents Game Over overlay |
-| `kGameNotificationSave` | `InterruptGameMenuVC` | `TITEViewController` | Saves active `GameData` to disk |
-| `kMainMenuPauseFrame` | `AppDelegate` | `MainMenuViewController` | Pauses title animation timer |
-| `kMainMenuResumeFrame` | `AppDelegate` | `MainMenuViewController` | Resumes title animation timer |
+Save slots (`GameData0`–`GameData4`), the player profile and settings are stored with `NSKeyedArchiver` + `NSSecureCoding` in the app's Documents directory. Each slot tracks world, level, lives, health, score, coins, kills, shots fired, power-ups and badges. Game Center achievements cover coins, kills, shots fired and badges used.
 
-### Persistence & Serialization
-
-All persistent data uses `NSKeyedArchiver` / `NSKeyedUnarchiver` with **`NSSecureCoding`**:
-
-| Artifact | Location | Model Class | Contents |
-| :--- | :--- | :--- | :--- |
-| `GameData0`–`GameData4` | `NSDocumentDirectory` | `GameData` | `worlds`, `levels`, `lives`, `health`, `score`, `coins`, `kills`, `shotsFired`, `powerUps` (`PowerUp`), `badges` (`Badge`) |
-| `player` | `NSDocumentDirectory` | `Player` | `highScore`, `achievements` (`Achievement`) |
-| `PlayerSettings` | `NSDocumentDirectory` | `PlayerSettings` | User settings |
-| `GameContents.plist` | `NSCachesDirectory` | Copied by `AppDelegate` | Working copy of bundled world/level definitions |
+</details>
 
 ---
 
-## Assets & Resource Pipeline
+## 🧱 Level Format
 
-All game assets live under `resources/` and are bundled automatically by Bazel:
-- **`resources/imgs/**/*.png` + `resources/GameContents.plist`:** Collected by `apple_resource_group(name = "Resources")` and flattened into the `.app` bundle root so `[SKTexture textureWithImageNamed:...]` and `[[NSBundle mainBundle] pathForResource:...]` resolve by filename without subdirectory prefixes.
-- **`resources/Images.xcassets/AppIcon.appiconset/`:** Contains valid iOS 15+ iPhone (`29@2x/3x`, `40@2x/3x`, `60@2x/3x`), iPad (`29@2x`, `40@2x`, `76@2x`, `83.5@2x`), and App Store (`1024x1024`) icons compiled by `actool` with zero warnings.
-- **`resources/LaunchScreen.xib`:** Compiled via `ibtool` and wired to `launch_storyboard` in `ios_application`.
+Levels live in [`resources/levels/`](resources/levels) as tiny, human-readable `.level` files modeled on how **Super Mario World** stored levels: a header plus a stream of run-length objects. Empty air costs zero bytes.
+
+```text
+HEADER 1 1 7 18 background1 platform1   # world, level, screens, height, background, tileset
+T NEON OUTSKIRTS
+SPAWN 1 2
+GOAL 107 2
+
+P 40 0 2                  # solid pier: col 40, row 0, 2 tiles long
+M 43 0 2 2 0 3.0          # 2-wide ferry gliding 2 tiles right and back every 3.0 s
+F 37 0 3                  # crumbling bridge
+H 21 1 1                  # laser spike
+J 15 1                    # jump pad
+B 4 6 mystery 1           # mystery block
+E 20 1 securityDrone      # enemy spawn
+CHECKPOINT 58 1
+```
+
+📘 The full spec, every directive, the enemy kinds and the fair-design rules are in **[docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md)**.
 
 ---
 
-## Building, Running & Testing (Bazel)
+## 🚀 Build, Run & Test
 
-### Prerequisites
-- **macOS** with **Xcode** installed (including an iOS Simulator runtime)
-- **Bazel 8+** (e.g., `brew install bazel`)
-- Optional: **clang-format** (`brew install llvm` or `brew install clang-format`)
-
-### Common Commands
+**Requirements:** macOS with Xcode (including an iOS Simulator runtime) and **Bazel 8+** (`brew install bazel`).
 
 ```sh
-# Build the iOS application bundle (outputs bazel-bin/ThisIsTheEnd.ipa)
+# Build the app (bazel-bin/ThisIsTheEnd.ipa)
 bazel build //:ThisIsTheEnd
 
-# Build and launch the game directly in the iOS Simulator
+# Build & launch in the iOS Simulator
 bazel run //:ThisIsTheEnd
 
-# Run the XCTest unit test suite
+# Unit tests (game data, parser, level geometry validator, AI, physics, audio)
 bazel test //tests:ThisIsTheEndTests
 
-# Run the XCUITest end-to-end simulator playtest
+# End-to-end UI playtest (menus → save slot → gameplay → pause → save & quit)
 bazel test //tests:ThisIsTheEndUITests
-
-# Run all unit and UI tests
-bazel test //...
 ```
 
-### Bazel Target Architecture
+> [!TIP]
+> If your simulator runtime doesn't match your Xcode SDK, pass it explicitly, or put these flags in a git-ignored `.bazelrc.user`:
+> ```sh
+> bazel test //... --ios_simulator_version=26.2 --ios_simulator_device="iPhone 17"
+> ```
 
-- **`MODULE.bazel`:** Declares `apple_support` (`2.13.0`) before `rules_swift` (`4.4.0`) so Apple's Xcode/Swift toolchains register with precedence, alongside `rules_apple` (`5.5.0`).
-- **Apple Transition Hygiene:** Internal `swift_library` and `apple_resource_group` targets (`//:Resources`, `//:AppLib`, `//:Main`, `//tests:ThisIsTheEndTestsLib`, `//tests:ThisIsTheEndUITestsLib`) are tagged `manual` so `bazel build //...` and `bazel test //...` always compile them through the `ios_application` / `ios_unit_test` / `ios_ui_test` iOS platform transitions.
-- **Sequential Simulator Tests:** `.bazelrc` sets `test --local_test_jobs=1` so `ios_unit_test` and `ios_ui_test` do not collide on the same booted iOS Simulator instance.
+<details>
+<summary><b>What the tests cover</b></summary>
 
-### Troubleshooting
+- **Persistence:** save/load round-trips and invalid slots
+- **Level engine:** parser, tile grid, sorted spawn tables, all 9 campaign levels loading cleanly
+- **Level geometry validator:** every level is checked for enough headroom between stacked platforms, overhead blocks and enemy ceilings, so the player never gets wedged
+- **Enemy AI:** ledge turning, off-screen sleep, attack telegraphs, hit-stun, smooth patrols
+- **Player:** damage, invulnerability frames, shield absorption
+- **Engine bits:** AABB collision, `SKNumberNode` edge cases, `SKButton` touch-cancel, every sound effect
+- **UI playtest:** a full simulator journey through menus, gameplay and save & quit
 
-- **Simulator Runtime Mismatch (`RuntimeError: no matching runtimes found`):**  
-  If your installed iOS Simulator runtime version differs from your Xcode SDK version, pass the installed runtime explicitly:
-  ```sh
-  bazel test //... --ios_simulator_version=26.2 --ios_simulator_device="iPhone 17"
-  ```
-  You can persist this locally without modifying tracked files by creating a git-ignored `.bazelrc.user`:
-  ```text
-  test --ios_simulator_version=26.2
-  test --ios_simulator_device=iPhone 17
-  ```
-- **Inspecting available simulators:**
-  ```sh
-  xcrun simctl list devices available
-  ```
+</details>
 
 ---
 
-## Testing Suite
+## 🤖 Autopilot Playtester
 
-### Unit Tests (`tests/This_is_the_End_Tests.m` → `//tests:ThisIsTheEndTests`)
-1. `testGameDataSaveAndLoadPreservesState` — Verifies full round-trip `NSSecureCoding` persistence of worlds, levels, lives, health, score, coins, kills, shots fired, badges, and power-ups.
-2. `testGameDataInvalidStateReturnsNil` — Verifies out-of-range save slots (`-1`, `5`) safely return `nil`.
-3. `testPlayerSecureCodingInitializesBullets` — Verifies decoded `Player` instances preserve `highScore` and initialize a non-nil `bullets` array.
-4. `testSKNumberNodeHandlesEdgeCasesWithoutCrashing` — Verifies `0`, shrinking digit counts (`100` → `9`), overflow digits, negative values, and zero-padded score formatting.
-5. `testCheckCollisionDetectsOverlap` — Verifies AABB overlap detection in `GameAPI`.
-6. `testSKButtonResetsOnTouchCancel` — Verifies `SKButton` clears `isSelected` on `touchesCancelled:withEvent:`.
+The game ships with a built-in bot that plays levels on its own. It's used to make sure every level can actually be beaten.
 
-### End-to-End UI Playtest (`tests/This_is_the_End_UITests.m` → `//tests:ThisIsTheEndUITests`)
-Launches the app in the iOS Simulator and exercises the full player journey:
-1. Main Menu → Help → Back → Settings → Back
-2. Main Menu → Select Game Menu → Store Overlay → Back
-3. Create Save Slot 0 → Play → Animated Loading Screen → `GameScene`
-4. Fire weapon (eliminates TaserBot with explosion), Jump (increments score), Walk Right, Walk Left
-5. Pause → Resume → Pause → Save and Quit → returns to Select Game Menu with saved slot intact
+```sh
+xcrun simctl launch booted com.YungRaj.This-is-the-End --record-demo --demo-level 2-3
+```
+
+- **Jump solver:** at every gap, it simulates its own jump arc against each reachable ledge and moving platform, using their exact future positions, and jumps only when a safe landing exists.
+- **Air control:** in the air it keeps steering toward where the target will be when it lands.
+- **Self-calibrating:** it measures real gravity and jump launch speed while playing instead of using hard-coded numbers.
+- **Logging:** it writes level-complete and death events to `/tmp`, so you can run batch playtests across simulators.
+
+This bot found several real level-design bugs, including a crumbling bridge in front of a ferry and a jump pad that launched the player over the exit portal. Those rules are now written down in the level spec.
 
 ---
 
-## Code Style & Static Analysis
+## 🎨 Art Pipeline
 
-- **Formatting (`.clang-format`):** Chromium-based style with `IndentWidth: 4`, `ColumnLimit: 120`, `BreakBeforeBraces: Linux`, `PointerBindsToType: false`, and spaces-only indentation. Format the codebase with:
-  ```sh
-  find src tests -type f \( -name "*.h" -o -name "*.m" \) -print0 | xargs -0 clang-format -i -style=file
-  ```
-- **Static Analysis (`.clang-tidy`):** Configured with `clang-diagnostic-*`, `llvm-*`, `misc-*`, and `readability-identifier-naming` checks.
+All art is chunky pixel art drawn with nearest-neighbor filtering. The world-themed enemies were painted as sprite sheets on a magenta background and converted with a small tool:
+
+```sh
+swift tools/process_sprite_sheet.swift tools/art_sources/frostYeti_sheet.jpg \
+    resources/imgs/char right 220 frostYeti_crouch frostYeti_jump
+```
+
+It removes the magenta (cleaning up JPEG halos), splits the frames, aligns every frame of an animation on a shared canvas, and downsamples to crisp, hard-edged pixels. Source sheets are kept in [`tools/art_sources/`](tools/art_sources).
 
 ---
 
-## Roadmap & Remaining Work (~30%)
+## 📁 Project Layout
 
-- [ ] **Data-Driven Levels:** Parse world layouts, platform placement, mystery blocks, enemy spawns, and story cutscenes from `resources/GameContents.plist` into `GameLevel` instead of the procedural generator in `GameScene.m`.
-- [ ] **Enemy AI & Combat:** Implement patrol movement, ranged attacks, and enemy projectile collisions in `Enemy.m` (`action`, `move`, `attack`, `moveAndAttack`, `jump`).
-- [ ] **Store & In-App Purchases:** Wire up coin spending and `StoreKit` product fetching/purchasing in `StoreViewController.m`, and connect the Store button in `InterruptGameMenuVC.m`.
-- [ ] **Help & Settings Content:** Add controls/gameplay instructions to `HelpMenuVC.m` and wire audio/control preferences in `SettingsMenuVC.m` to `PlayerSettings`.
-- [ ] **Level & World Completion Flows:** Implement `InterruptedGameLevelCompleted` and `InterruptedGameWorldCompleted` views in `InterruptGameMenuVC.m`.
-- [ ] **Dedicated iPad Layouts:** Customize spacing and HUD scaling for iPad aspect ratios (currently sharing the dynamically scaled phone layout).
-- [ ] **Modern Swift Concurrency & `Codable`:** Migrate remaining `NSSecureCoding` models (`GameData`, `Player`, `PlayerSettings`) to JSON `Codable` when breaking save-file compatibility is acceptable.
+```text
+This-is-the-End/
+├── BUILD.bazel · MODULE.bazel     # Bazel (rules_apple 5.5 · rules_swift 4.4 · apple_support 2.13)
+├── docs/LEVEL_FORMAT.md           # Level format spec & design rules
+├── resources/
+│   ├── levels/                    # w1_l1 … w3_l3 .level files
+│   ├── imgs/                      # Sprites, tiles, backgrounds, UI (bundled flat by Bazel)
+│   └── Info.plist · GameContents.plist · LaunchScreen.xib · Images.xcassets
+├── src/
+│   ├── app/                       # Entry point, GameAPI, SoundEngine
+│   ├── models/                    # Player, Enemy, GameLevel, GameData, items
+│   ├── views/                     # GameScene, LevelDecor, ParticleFX, HUD nodes
+│   └── controllers/               # One view controller per screen
+├── tests/                         # XCTest unit suite + XCUITest playtest
+├── tools/                         # Sprite-sheet processor, projectile sprites, art sources
+└── screenshots/
+```
+
+---
+
+## 🛣️ Roadmap
+
+- [x] Swift port with Bazel build and MVC layout
+- [x] SNES-style `.level` engine with 9 hand-built levels
+- [x] Data-driven enemy AI, world-themed enemies, Villain V boss phases
+- [x] Moving platforms, crumbling bridges, jump pads, checkpoints
+- [x] Procedural chiptune audio and particle effects
+- [x] Automated level validation and autopilot playtests
+- [ ] Rename World 2 and World 3 levels to match their frozen and desert settings
+- [ ] Worlds 4–7 (backgrounds and tilesets already in `resources/imgs`)
+- [ ] Attract-mode demo on the title screen using the autopilot
+- [ ] Dedicated iPad HUD layout
+- [ ] Store purchases and story cutscenes
+
+<div align="center">
+
+---
+
+*Made with ❤️, SpriteKit, and a lot of pixel-perfect jumping.*
+
+</div>

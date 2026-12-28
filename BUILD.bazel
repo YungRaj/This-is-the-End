@@ -14,15 +14,27 @@ apple_resource_group(
 )
 
 swift_library(
+    name = "AccessibilityID",
+    srcs = ["src/app/AccessibilityID.swift"],
+    module_name = "AccessibilityID",
+    tags = ["manual"],
+    visibility = ["//tests:__pkg__"],
+)
+
+swift_library(
     name = "AppLib",
     srcs = glob(
         ["src/**/*.swift"],
-        exclude = ["src/app/main.swift"],
+        exclude = [
+            "src/app/main.swift",
+            "src/app/AccessibilityID.swift",
+        ],
     ),
     data = [":Resources"],
     module_name = "AppLib",
     tags = ["manual"],
     visibility = ["//tests:__pkg__"],
+    deps = [":AccessibilityID"],
 )
 
 swift_library(

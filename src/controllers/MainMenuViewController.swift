@@ -3,6 +3,7 @@
 //  This is the End
 //
 
+import AccessibilityID
 import GameKit
 import UIKit
 
@@ -156,6 +157,10 @@ class MainMenuViewController: UIViewController {
         let playBtn = UIButton(type: .custom)
         let helpBtn = UIButton(type: .custom)
         let settingsBtn = UIButton(type: .custom)
+
+        playBtn.accessibilityIdentifier = AccessibilityID.MainMenu.playButton
+        helpBtn.accessibilityIdentifier = AccessibilityID.MainMenu.helpButton
+        settingsBtn.accessibilityIdentifier = AccessibilityID.MainMenu.settingsButton
 
         let pText = CALayer()
         let hText = CALayer()

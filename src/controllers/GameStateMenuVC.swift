@@ -3,6 +3,7 @@
 //  This is the End
 //
 
+import AccessibilityID
 import UIKit
 
 /// Save-slot selection screen displaying 5 ``GameStateView`` cards, Back navigation, and Store access.
@@ -80,6 +81,7 @@ class GameStateMenuVC: UIViewController {
         if let backButton {
             backButton.frame = CGRect(x: size.width / 20, y: size.height / 16, width: size.width / 8, height: size.height / 8)
             backButton.setBackgroundImage(buttonImg, for: .normal)
+            backButton.accessibilityIdentifier = AccessibilityID.SelectGame.backButton
             view.addSubview(backButton)
 
             if let backText {
@@ -100,6 +102,7 @@ class GameStateMenuVC: UIViewController {
             )
             let squareImg = Bundle.main.path(forResource: "squarebutton", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
             storeButton.setBackgroundImage(squareImg, for: .normal)
+            storeButton.accessibilityIdentifier = AccessibilityID.SelectGame.storeButton
             view.addSubview(storeButton)
 
             let storeFrame = storeButton.frame

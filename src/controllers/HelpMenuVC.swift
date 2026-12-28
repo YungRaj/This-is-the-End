@@ -3,6 +3,7 @@
 //  This is the End
 //
 
+import AccessibilityID
 import UIKit
 
 /// Help screen view controller presenting a retro arcade Field Manual styled with the game's
@@ -95,6 +96,7 @@ class HelpMenuVC: UIViewController {
         // Retro Back button (top-left)
         backButton.frame = CGRect(x: size.width * 0.055, y: size.height * 0.065, width: size.width * 0.125, height: size.height * 0.115)
         backButton.setBackgroundImage(buttonImg, for: .normal)
+        backButton.accessibilityIdentifier = AccessibilityID.HelpMenu.backButton
         view.addSubview(backButton)
 
         let btnSize = backButton.frame.size
@@ -126,6 +128,8 @@ class HelpMenuVC: UIViewController {
         for (idx, section) in Section.allCases.enumerated() {
             let btn = UIButton(type: .custom)
             btn.tag = idx
+            btn.accessibilityIdentifier = AccessibilityID.HelpMenu.tab(idx)
+            btn.accessibilityLabel = section.title
             btn.frame = CGRect(x: tabStartX + CGFloat(idx) * (tabW + tabGap), y: tabY, width: tabW, height: tabH)
             btn.setBackgroundImage(buttonImg, for: .normal)
             btn.layer.cornerRadius = 2
@@ -152,6 +156,7 @@ class HelpMenuVC: UIViewController {
         contentPanel.backgroundColor = UIColor(red: 0.20, green: 0.22, blue: 0.25, alpha: 0.96)
         contentPanel.layer.borderColor = RetroScanlineFont.neonGreen.cgColor
         contentPanel.layer.borderWidth = 2.5
+        contentPanel.accessibilityIdentifier = AccessibilityID.HelpMenu.contentPanel
         view.addSubview(contentPanel)
 
         selectSection(.controls)
@@ -161,6 +166,7 @@ class HelpMenuVC: UIViewController {
         activeSection = section
         for (idx, btn) in tabButtons.enumerated() {
             let selected = (idx == section.rawValue)
+            btn.isSelected = selected
             btn.alpha = 1.0
             btn.layer.borderWidth = selected ? 2.5 : 0.0
             btn.layer.borderColor = RetroScanlineFont.neonGreen.cgColor

@@ -3,6 +3,7 @@
 //  This is the End
 //
 
+import AccessibilityID
 import UIKit
 
 /// Settings screen view controller providing striped border chrome, persistent Sound FX & Haptics
@@ -70,6 +71,7 @@ class SettingsMenuVC: UIViewController {
 
         backButton.frame = CGRect(x: size.width / 20, y: size.height / 16, width: size.width / 8, height: size.height / 8)
         backButton.setBackgroundImage(buttonImg, for: .normal)
+        backButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.backButton
         view.addSubview(backButton)
 
         let btnSize = backButton.frame.size
@@ -94,6 +96,8 @@ class SettingsMenuVC: UIViewController {
 
         configureToggle(soundButton, labelView: soundLabelView, frame: CGRect(x: toggleX, y: size.height * 0.34, width: toggleW, height: toggleH), buttonImg: buttonImg)
         configureToggle(hapticsButton, labelView: hapticsLabelView, frame: CGRect(x: toggleX, y: size.height * 0.56, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        soundButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.soundToggle
+        hapticsButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.hapticsToggle
         view.addSubview(soundButton)
         view.addSubview(hapticsButton)
         refreshToggleTitles()
@@ -126,6 +130,7 @@ class SettingsMenuVC: UIViewController {
             color: soundColor
         )
         soundButton.layer.borderColor = soundColor.cgColor
+        soundButton.accessibilityValue = settings.soundEnabled ? "ON" : "OFF"
 
         let hapticsColor: UIColor = settings.hapticsEnabled ? RetroScanlineFont.neonGreen : UIColor(white: 0.65, alpha: 1.0)
         hapticsLabelView.image = RetroScanlineFont.render(
@@ -134,6 +139,7 @@ class SettingsMenuVC: UIViewController {
             color: hapticsColor
         )
         hapticsButton.layer.borderColor = hapticsColor.cgColor
+        hapticsButton.accessibilityValue = settings.hapticsEnabled ? "ON" : "OFF"
     }
 
     private func mainMenuViewController() -> MainMenuViewController? {

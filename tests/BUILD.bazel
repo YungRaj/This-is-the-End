@@ -4,7 +4,11 @@ load("@rules_swift//swift:swift.bzl", "swift_library")
 swift_library(
     name = "ThisIsTheEndTestsLib",
     testonly = True,
-    srcs = ["ThisIsTheEndTests.swift"],
+    srcs = glob([
+        "app/**/*.swift",
+        "models/**/*.swift",
+        "views/**/*.swift",
+    ]),
     module_name = "ThisIsTheEndTestsLib",
     tags = ["manual"],
     deps = ["//:AppLib"],
@@ -20,9 +24,10 @@ ios_unit_test(
 swift_library(
     name = "ThisIsTheEndUITestsLib",
     testonly = True,
-    srcs = ["ThisIsTheEndUITests.swift"],
+    srcs = glob(["ui/**/*.swift"]),
     module_name = "ThisIsTheEndUITestsLib",
     tags = ["manual"],
+    deps = ["//:AccessibilityID"],
 )
 
 ios_ui_test(

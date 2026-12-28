@@ -1,0 +1,104 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build, Unit Tests & XCUITests
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bazel
+        uses: bazel-contrib/setup-bazel@0.12.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+
+      - name: Detect iOS Simulator runtime and device
+        id: sim
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+
+          runtimes = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "runtimes", "--json"]
+          ))["runtimes"]
+          ios_runtimes = [
+              r for r in runtimes
+              if r.get("isAvailable") and r.get("platform") == "iOS"
+          ]
+          if not ios_runtimes:
+              sys.exit("No available iOS simulator runtimes found")
+
+          def ver_key(r):
+              return tuple(int(x) for x in r["version"].split("."))
+
+          ios_runtimes.sort(key=ver_key, reverse=True)
+          devices_map = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "--json"]
+          ))["devices"]
+
+          chosen = None
+          for rt in ios_runtimes:
+              devs = [
+                  d for d in devices_map.get(rt["identifier"], [])
+                  if d.get("isAvailable") and "iPhone" in d.get("name", "")
+              ]
+              if devs:
+                  # Prefer standard iPhone model (non-SE, non-Pro Max) if available, else newest iPhone.
+                  preferred = [d for d in devs if "SE" not in d["name"] and "Max" not in d["name"]]
+                  dev = (preferred or devs)[-1]
+                  chosen = (dev["name"], rt["version"])
+                  break
+
+          if not chosen:
+              sys.exit("No available iPhone simulator found")
+
+          device, version = chosen
+          print(f"Selected iOS Simulator: {device} (iOS {version})")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"device={device}\n")
+              f.write(f"version={version}\n")
+          PY
+
+      - name: Build iOS application
+        run: |
+          bazel build //:ThisIsTheEnd \
+            --ios_simulator_device="${{ steps.sim.outputs.device }}" \
+            --ios_simulator_version="${{ steps.sim.outputs.version }}"
+
+      - name: Run unit tests
+        run: |
+          bazel test //tests:ThisIsTheEndTests \
+            --ios_simulator_device="${{ steps.sim.outputs.device }}" \
+            --ios_simulator_version="${{ steps.sim.outputs.version }}" \
+            --test_output=errors
+
+      - name: Run XCUITests
+        run: |
+          bazel test //tests:ThisIsTheEndUITests \
+            --ios_simulator_device="${{ steps.sim.outputs.device }}" \
+            --ios_simulator_version="${{ steps.sim.outputs.version }}" \
+            --test_output=errors
+
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bazel-test-logs
+          path: bazel-testlogs/tests/**/test.log
+          if-no-files-found: ignore

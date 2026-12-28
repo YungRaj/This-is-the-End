@@ -3,6 +3,7 @@
 //  This is the End
 //
 
+import AccessibilityID
 import StoreKit
 import UIKit
 
@@ -98,6 +99,7 @@ class StoreViewController: UIViewController {
 
         backButton.frame = CGRect(x: size.width / 20, y: size.height / 16, width: size.width / 7, height: size.height / 7)
         backButton.setBackgroundImage(buttonImg, for: .normal)
+        backButton.accessibilityIdentifier = AccessibilityID.Store.backButton
         view.addSubview(backButton)
 
         let btnSize = backButton.frame.size
@@ -121,6 +123,7 @@ class StoreViewController: UIViewController {
         scroll.showsVerticalScrollIndicator = true
         scroll.isScrollEnabled = true
         scroll.isUserInteractionEnabled = true
+        scroll.accessibilityIdentifier = AccessibilityID.Store.scrollView
         view.addSubview(scroll)
         storeContents = scroll
 

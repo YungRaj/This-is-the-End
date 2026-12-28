@@ -34,6 +34,8 @@ public enum AccessibilityID {
         public static let coinBalance = "store_coin_balance"
         public static let scrollView = "store_scroll_view"
         public static let statusBanner = "store_status_banner"
+        public static let watchAdCoinsButton = "store_watch_ad_coins"
+        public static let adCloseButton = "store_ad_close_button"
         public static func tab(_ index: Int) -> String { "store_tab_\(index)" }
     }
 }

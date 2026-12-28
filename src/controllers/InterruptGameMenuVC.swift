@@ -348,51 +348,66 @@ class InterruptGameMenuVC: UIViewController {
                 NotificationCenter.default.post(name: .gameResume, object: nil)
             } else if let saveAndQuit, saveAndQuit.frame.contains(point) {
                 NotificationCenter.default.post(name: .gameSave, object: nil)
-                loadGameMenu()
+                InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
+                    self?.loadGameMenu()
+                }
             } else if let quit, quit.frame.contains(point) {
-                loadGameMenu()
+                InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
+                    self?.loadGameMenu()
+                }
             }
         } else if mode == .gameOver || mode == .levelCompleted || mode == .worldCompleted {
             if let continueGame, continueGame.frame.contains(point), let parentVC = parent {
-                if mode == .worldCompleted,
-                   let titeVC = parentVC as? TITEViewController,
-                   let data = titeVC.gameDataSelected,
-                   data.worlds >= GameLevel.finalWorld {
-                    // Campaign complete: save at the final world's start and return to the save slots.
-                    data.levels = 1
-                    data.save(toState: data.state)
-                    loadGameMenu()
-                    return
-                }
-                if let titeVC = parentVC as? TITEViewController, let data = titeVC.gameDataSelected {
-                    if mode == .levelCompleted {
-                        data.levels += 1
-                    } else if mode == .worldCompleted {
-                        data.worlds = min(Int32(GameLevel.finalWorld), data.worlds + 1)
+                let isNextLevelTransition = (mode == .levelCompleted || mode == .worldCompleted)
+                let proceed = { [weak self, weak parentVC] in
+                    guard let self, let parentVC else { return }
+                    if self.mode == .worldCompleted,
+                       let titeVC = parentVC as? TITEViewController,
+                       let data = titeVC.gameDataSelected,
+                       data.worlds >= GameLevel.finalWorld {
+                        // Campaign complete: save at the final world's start and return to the save slots.
                         data.levels = 1
-                    } else if mode == .gameOver {
-                        data.health = 100
-                        data.lives = max(3, data.lives)
+                        data.save(toState: data.state)
+                        self.loadGameMenu()
+                        return
                     }
-                    data.save(toState: data.state)
+                    if let titeVC = parentVC as? TITEViewController, let data = titeVC.gameDataSelected {
+                        if self.mode == .levelCompleted {
+                            data.levels += 1
+                        } else if self.mode == .worldCompleted {
+                            data.worlds = min(Int32(GameLevel.finalWorld), data.worlds + 1)
+                            data.levels = 1
+                        } else if self.mode == .gameOver {
+                            data.health = 100
+                            data.lives = max(3, data.lives)
+                        }
+                        data.save(toState: data.state)
+                    }
+
+                    let gameInstance = GameInstanceVC()
+                    parentVC.addChild(gameInstance)
+                    parentVC.view.addSubview(gameInstance.view)
+
+                    let transition = CATransition()
+                    transition.duration = 0.5
+                    transition.type = .fade
+                    self.view.window?.layer.add(transition, forKey: nil)
+
+                    let oldChildren = Array(parentVC.children.prefix(2))
+                    for child in oldChildren {
+                        child.view.removeFromSuperview()
+                        child.removeFromParent()
+                    }
                 }
-
-                let gameInstance = GameInstanceVC()
-                parentVC.addChild(gameInstance)
-                parentVC.view.addSubview(gameInstance.view)
-
-                let transition = CATransition()
-                transition.duration = 0.5
-                transition.type = .fade
-                view.window?.layer.add(transition, forKey: nil)
-
-                let oldChildren = Array(parentVC.children.prefix(2))
-                for child in oldChildren {
-                    child.view.removeFromSuperview()
-                    child.removeFromParent()
+                if isNextLevelTransition {
+                    InterstitialAdManager.shared.maybePresentInterstitial(from: parentVC, onContinue: proceed)
+                } else {
+                    proceed()
                 }
             } else if let quit, quit.frame.contains(point) {
-                loadGameMenu()
+                InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
+                    self?.loadGameMenu()
+                }
             }
         }
     }

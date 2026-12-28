@@ -86,4 +86,64 @@ final class StoreTests: XCTestCase {
 
         XCTAssertNil(wallet.fulfillProduct(id: "com.YungRaj.ThisIsTheEnd.unknown"))
     }
+
+    @MainActor
+    func testRewardedAdGrantsSmallerRewardsThanPaidPacksAndTracksDailyLimit() {
+        let (wallet, url) = makeTempWallet()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let suiteName = "StoreTests.RewardedAds.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let adManager = RewardedAdManager(defaults: defaults)
+        adManager.resetDailyLimit()
+
+        // Verify rewarded ad payouts are strictly smaller than the cheapest paid IAP packs.
+        let smallestPaidCoins = StoreCatalog.coinPacks.map(\.coinAmount).min() ?? 0
+        XCTAssertLessThan(RewardedAdReward.standardCoinReward, smallestPaidCoins)
+        for item in StoreCatalog.powerUps {
+            XCTAssertLessThan(RewardedAdReward.standardPowerUpCount, item.iapQuantity)
+        }
+
+        XCTAssertEqual(adManager.remainingAdsToday, RewardedAdManager.dailyAdLimit)
+
+        // Grant coin reward
+        let coinMsg = adManager.grantReward(.coins(RewardedAdReward.standardCoinReward), wallet: wallet)
+        XCTAssertTrue(coinMsg.contains("50"))
+        XCTAssertEqual(wallet.coins, RewardedAdReward.standardCoinReward)
+        XCTAssertEqual(adManager.adsWatchedToday, 1)
+
+        // Grant single power-up reward
+        let pUpMsg = adManager.grantReward(.powerUp(.health, RewardedAdReward.standardPowerUpCount), wallet: wallet)
+        XCTAssertTrue(pUpMsg.contains("MEDKIT"))
+        XCTAssertEqual(wallet.powerUpCount(for: .health), 1)
+        XCTAssertEqual(adManager.remainingAdsToday, RewardedAdManager.dailyAdLimit - 2)
+    }
+
+    @MainActor
+    func testInterstitialAdTriggersEveryFifthTransitionEvent() {
+        let suiteName = "StoreTests.InterstitialAds.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let manager = InterstitialAdManager(defaults: defaults)
+        manager.resetCounter()
+
+        let results = (1...10).map { _ in manager.recordTransitionEvent(ignoreDemoFlag: true) }
+        XCTAssertEqual(results, [false, false, false, false, true, false, false, false, false, true])
+        XCTAssertEqual(manager.transitionCount, 10)
+    }
+
+    @MainActor
+    func testBannerAdManagerIsNoOp() {
+        let manager = BannerAdManager.shared
+        XCTAssertFalse(manager.isEnabled)
+        let vc = UIViewController()
+        manager.attachBanner(to: vc)
+        manager.showBanner()
+        manager.hideBanner()
+        manager.removeBanner()
+        XCTAssertTrue(vc.view.subviews.isEmpty)
+    }
 }

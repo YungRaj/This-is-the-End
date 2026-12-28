@@ -134,6 +134,8 @@ final class ThisIsTheEndUITests: XCTestCase {
         XCTAssertTrue(storeBackButton.exists)
         XCTAssertTrue(restoreButton.exists)
         XCTAssertTrue(storeTab0.isSelected)
+        let watchAdButton = app.buttons[AccessibilityID.Store.watchAdCoinsButton]
+        XCTAssertTrue(watchAdButton.exists)
         saveScreenshot("05_store_coins.png")
 
         storeTab1.tap()

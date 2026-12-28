@@ -27,6 +27,7 @@ class StoreViewController: UIViewController {
 
     private var coinBuyMap: [UIButton: () -> Void] = [:]
     private var iapBuyMap: [UIButton: String] = [:]
+    private var adRewardMap: [UIButton: RewardedAdReward] = [:]
 
     init() {
         super.init(nibName: nil, bundle: nil)
@@ -266,6 +267,7 @@ class StoreViewController: UIViewController {
         scrollView.subviews.forEach { $0.removeFromSuperview() }
         coinBuyMap.removeAll()
         iapBuyMap.removeAll()
+        adRewardMap.removeAll()
 
         let pw = scrollView.bounds.width
         let padX = pw * 0.024
@@ -279,9 +281,30 @@ class StoreViewController: UIViewController {
         let count: Int
         switch activeSection {
         case .coins:
-            count = StoreCatalog.coinPacks.count
+            let remaining = RewardedAdManager.shared.remainingAdsToday
+            let adRewardAmount = RewardedAdReward.standardCoinReward
+            count = StoreCatalog.coinPacks.count + 1
+
+            let adFrame = cardFrame(index: 0, cols: cols, padX: padX, padY: padY, gapX: gapX, gapY: gapY, cardW: cardW, cardH: cardH)
+            let adCard = makeStoreCard(
+                frame: adFrame,
+                iconName: "Coin1.png",
+                title: "FREE +\(adRewardAmount) COINS",
+                subtitle: "Watch a short ad (\(remaining)/\(RewardedAdManager.dailyAdLimit) left today)",
+                accent: .cyan,
+                badgeText: "FREE AD",
+                coinActionTitle: nil,
+                onCoinTap: nil,
+                adActionTitle: remaining > 0 ? "WATCH AD (+\(adRewardAmount) C)" : "DAILY LIMIT REACHED",
+                adReward: remaining > 0 ? .coins(adRewardAmount) : nil,
+                adAccessibilityID: AccessibilityID.Store.watchAdCoinsButton,
+                iapActionTitle: nil,
+                iapProductID: nil
+            )
+            scrollView.addSubview(adCard)
+
             for (idx, item) in StoreCatalog.coinPacks.enumerated() {
-                let frame = cardFrame(index: idx, cols: cols, padX: padX, padY: padY, gapX: gapX, gapY: gapY, cardW: cardW, cardH: cardH)
+                let frame = cardFrame(index: idx + 1, cols: cols, padX: padX, padY: padY, gapX: gapX, gapY: gapY, cardW: cardW, cardH: cardH)
                 let price = StoreKitManager.shared.displayPrice(for: item.productID, fallback: item.fallbackPrice)
                 let card = makeStoreCard(
                     frame: frame,
@@ -292,6 +315,9 @@ class StoreViewController: UIViewController {
                     badgeText: nil,
                     coinActionTitle: nil,
                     onCoinTap: nil,
+                    adActionTitle: nil,
+                    adReward: nil,
+                    adAccessibilityID: nil,
                     iapActionTitle: price,
                     iapProductID: item.productID
                 )
@@ -299,6 +325,7 @@ class StoreViewController: UIViewController {
             }
 
         case .powerUps:
+            let remaining = RewardedAdManager.shared.remainingAdsToday
             count = StoreCatalog.powerUps.count
             for (idx, item) in StoreCatalog.powerUps.enumerated() {
                 let frame = cardFrame(index: idx, cols: cols, padX: padX, padY: padY, gapX: gapX, gapY: gapY, cardW: cardW, cardH: cardH)
@@ -321,6 +348,9 @@ class StoreViewController: UIViewController {
                             self?.showStatus("NEED \(item.coinPrice) COINS FOR \(item.title)", color: .orange)
                         }
                     },
+                    adActionTitle: remaining > 0 ? "AD +\(RewardedAdReward.standardPowerUpCount)" : nil,
+                    adReward: remaining > 0 ? .powerUp(item.type, RewardedAdReward.standardPowerUpCount) : nil,
+                    adAccessibilityID: nil,
                     iapActionTitle: "\(item.iapQuantity)x \(price)",
                     iapProductID: item.productID
                 )
@@ -350,6 +380,9 @@ class StoreViewController: UIViewController {
                             self?.showStatus("NEED \(item.coinPrice) COINS FOR \(item.title)", color: .orange)
                         }
                     },
+                    adActionTitle: nil,
+                    adReward: nil,
+                    adAccessibilityID: nil,
                     iapActionTitle: owned ? nil : price,
                     iapProductID: owned ? nil : item.productID
                 )
@@ -382,6 +415,9 @@ class StoreViewController: UIViewController {
         badgeText: String?,
         coinActionTitle: String?,
         onCoinTap: (() -> Void)?,
+        adActionTitle: String?,
+        adReward: RewardedAdReward?,
+        adAccessibilityID: String?,
         iapActionTitle: String?,
         iapProductID: String?
     ) -> UIView {
@@ -432,26 +468,44 @@ class StoreViewController: UIViewController {
 
         let btnY = h * 0.62
         let btnH = h * 0.31
-        let hasCoinBtn = (coinActionTitle != nil && onCoinTap != nil)
-        let hasIAPBtn = (iapActionTitle != nil && iapProductID != nil)
+        var actionButtons: [UIButton] = []
 
-        if hasCoinBtn && hasIAPBtn, let coinTitle = coinActionTitle, let onCoinTap, let iapTitle = iapActionTitle, let productID = iapProductID {
-            let gap: CGFloat = 6
-            let halfW = (textW - gap) * 0.5
-            let coinBtn = makePriceButton(frame: CGRect(x: textX, y: btnY, width: halfW, height: btnH), title: coinTitle, tint: .yellow)
+        if let coinTitle = coinActionTitle, let onCoinTap {
+            let coinBtn = makePriceButton(frame: .zero, title: coinTitle, tint: .yellow)
             coinBtn.addTarget(self, action: #selector(handleCoinBuy(_:)), for: .touchUpInside)
             coinBuyMap[coinBtn] = onCoinTap
-            card.addSubview(coinBtn)
+            actionButtons.append(coinBtn)
+        }
 
-            let iapBtn = makePriceButton(frame: CGRect(x: textX + halfW + gap, y: btnY, width: halfW, height: btnH), title: iapTitle, tint: RetroScanlineFont.neonGreen)
+        if let adTitle = adActionTitle {
+            let adBtn = makePriceButton(frame: .zero, title: adTitle, tint: .cyan)
+            adBtn.accessibilityIdentifier = adAccessibilityID
+            if let adReward {
+                adBtn.addTarget(self, action: #selector(handleWatchAd(_:)), for: .touchUpInside)
+                adRewardMap[adBtn] = adReward
+            } else {
+                adBtn.isEnabled = false
+                adBtn.alpha = 0.5
+            }
+            actionButtons.append(adBtn)
+        }
+
+        if let iapTitle = iapActionTitle, let productID = iapProductID {
+            let iapBtn = makePriceButton(frame: .zero, title: iapTitle, tint: RetroScanlineFont.neonGreen)
             iapBtn.addTarget(self, action: #selector(handleIAPBuy(_:)), for: .touchUpInside)
             iapBuyMap[iapBtn] = productID
-            card.addSubview(iapBtn)
-        } else if hasIAPBtn, let iapTitle = iapActionTitle, let productID = iapProductID {
-            let iapBtn = makePriceButton(frame: CGRect(x: textX, y: btnY, width: textW, height: btnH), title: iapTitle, tint: RetroScanlineFont.neonGreen)
-            iapBtn.addTarget(self, action: #selector(handleIAPBuy(_:)), for: .touchUpInside)
-            iapBuyMap[iapBtn] = productID
-            card.addSubview(iapBtn)
+            actionButtons.append(iapBtn)
+        }
+
+        if !actionButtons.isEmpty {
+            let gap: CGFloat = 5
+            let totalGap = gap * CGFloat(actionButtons.count - 1)
+            let eachW = (textW - totalGap) / CGFloat(actionButtons.count)
+            for (idx, btn) in actionButtons.enumerated() {
+                btn.frame = CGRect(x: textX + CGFloat(idx) * (eachW + gap), y: btnY, width: eachW, height: btnH)
+                btn.titleLabel?.font = UIFont(name: "Courier-Bold", size: max(9, btnH * (actionButtons.count >= 3 ? 0.46 : 0.54)))
+                card.addSubview(btn)
+            }
         } else {
             let unlockedLbl = UILabel(frame: CGRect(x: textX, y: btnY, width: textW, height: btnH))
             unlockedLbl.text = "READY IN WALLET"
@@ -496,6 +550,31 @@ class StoreViewController: UIViewController {
 
     @objc private func handleCoinBuy(_ sender: UIButton) {
         coinBuyMap[sender]?()
+    }
+
+    @objc private func handleWatchAd(_ sender: UIButton) {
+        guard let reward = adRewardMap[sender] else { return }
+        SoundEngine.shared.play(.coin)
+        showStatus("LOADING REWARDED AD...", color: .cyan)
+
+        RewardedAdManager.shared.presentRewardedAd(from: self, reward: reward) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .rewarded(let message):
+                SoundEngine.shared.play(.levelComplete)
+                self.showStatus(message, color: RetroScanlineFont.neonGreen)
+                self.renderActiveSection()
+            case .dismissedEarly:
+                SoundEngine.shared.play(.hurt)
+                self.showStatus("AD SKIPPED — NO REWARD GRANTED", color: .orange)
+            case .dailyLimitReached(let limit):
+                SoundEngine.shared.play(.hurt)
+                self.showStatus("DAILY AD LIMIT REACHED (\(limit)/DAY)", color: .orange)
+            case .failed(let message):
+                SoundEngine.shared.play(.hurt)
+                self.showStatus(message, color: .orange)
+            }
+        }
     }
 
     @objc private func handleIAPBuy(_ sender: UIButton) {

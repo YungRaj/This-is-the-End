@@ -271,7 +271,148 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             level.addChild(collider)
         }
 
-        // 2b. Crumbling / falling bridge platforms from F directives (SNES donut-block tension).
+        // 2b. Sloped ramps (inclines & declines) from S directives.
+        for slope in loaded.slopes {
+            let x0 = gridOrigin.x + CGFloat(slope.col) * tileSize.width
+            let width = CGFloat(slope.length) * tileSize.width
+            let y0 = gridOrigin.y + CGFloat(slope.startRow + 1) * tileSize.height
+            let y1 = gridOrigin.y + CGFloat(slope.endRow + 1) * tileSize.height
+            let baseRow = min(slope.startRow, slope.endRow)
+            let baseY = gridOrigin.y + CGFloat(baseRow) * tileSize.height
+
+            let slopePath = CGMutablePath()
+            slopePath.move(to: CGPoint(x: 0, y: 0))
+            slopePath.addLine(to: CGPoint(x: width, y: 0))
+            slopePath.addLine(to: CGPoint(x: width, y: y1 - baseY))
+            slopePath.addLine(to: CGPoint(x: 0, y: y0 - baseY))
+            slopePath.closeSubpath()
+
+            let slopeNode = SKShapeNode(path: slopePath)
+            slopeNode.name = Platform.slopePlatformName
+            slopeNode.position = CGPoint(x: x0, y: baseY)
+            slopeNode.fillColor = foundationColor
+            slopeNode.strokeColor = .clear
+            slopeNode.lineWidth = 0.0
+            slopeNode.zPosition = 0
+
+            // Tile the world's actual platform texture along the sloped top surface so inclines
+            // and declines blend seamlessly with flat platforms in every world.
+            let slopeAngle = atan2(y1 - y0, width)
+            let slopeLen = hypot(width, y1 - y0)
+            let segCount = max(1, Int(ceil(slopeLen / tileSize.width)))
+            let segW = slopeLen / CGFloat(segCount)
+            for i in 0..<segCount {
+                let frac = (CGFloat(i) + 0.5) / CGFloat(segCount)
+                let sx = width * frac
+                let sy = (y0 - baseY) + ((y1 - baseY) - (y0 - baseY)) * frac - tileSize.height * 0.48
+                let cap = SKSpriteNode(texture: platformTex, size: CGSize(width: segW + 2, height: tileSize.height))
+                cap.position = CGPoint(x: sx, y: sy)
+                cap.zRotation = slopeAngle
+                cap.zPosition = 2
+                slopeNode.addChild(cap)
+            }
+
+            // Crisp structural struts along the ramp interior.
+            let deckThick = tileSize.height * 0.42
+            let strutCount = max(2, slope.length)
+            for i in 1..<strutCount {
+                let frac = CGFloat(i) / CGFloat(strutCount)
+                let sx = width * frac
+                let sy = (y0 - baseY) + ((y1 - baseY) - (y0 - baseY)) * frac
+                let strutPath = CGMutablePath()
+                strutPath.move(to: CGPoint(x: sx, y: 2))
+                strutPath.addLine(to: CGPoint(x: sx, y: max(2, sy - deckThick)))
+                let strut = SKShapeNode(path: strutPath)
+                strut.strokeColor = girderColor.withAlphaComponent(0.75)
+                strut.lineWidth = 2.0
+                strut.zPosition = 0.5
+                slopeNode.addChild(strut)
+            }
+
+            // Grounded subterranean fill beneath row-0 ramps so they blend into street foundations.
+            if baseRow == 0 {
+                let foundationHeight = size.height * 0.42
+                let foundation = SKSpriteNode(
+                    color: foundationColor,
+                    size: CGSize(width: width, height: foundationHeight)
+                )
+                foundation.position = CGPoint(x: x0 + width * 0.5, y: baseY - foundationHeight * 0.5)
+                foundation.zPosition = -4
+                level.addChild(foundation)
+            }
+
+            let slopeRatio = (y1 - y0) / max(1, width)
+            slopeNode.userData = [Platform.slopeRatioKey: slopeRatio]
+
+            let body = SKPhysicsBody(polygonFrom: slopePath)
+            body.categoryBitMask = PhysicsCategory.platform
+            body.friction = 0.0
+            body.restitution = 0.0
+            body.isDynamic = false
+            body.allowsRotation = false
+            slopeNode.physicsBody = body
+            level.addChild(slopeNode)
+        }
+
+        // 2c. Terraced staircase steps from ST directives.
+        for stair in loaded.steps {
+            for i in 0..<stair.stepCount {
+                let stepCol = stair.col + i * stair.treadWidth
+                let stepRow = stair.startRow + i * stair.stepDeltaRow
+                let stepWidth = tileSize.width * CGFloat(stair.treadWidth)
+                let stepCenterX = gridOrigin.x + (CGFloat(stepCol) + CGFloat(stair.treadWidth) * 0.5) * tileSize.width
+                let stepCenterY = gridOrigin.y + (CGFloat(stepRow) + 0.5) * tileSize.height
+
+                for offset in 0..<stair.treadWidth {
+                    let tile = Platform(texture: platformTex)
+                    tile.size = tileSize
+                    tile.position = tileCenter(col: stepCol + offset, row: stepRow)
+                    tile.zPosition = 0
+                    level.addChild(tile)
+                }
+
+                // Architectural riser column extending from step underside down to ground baseline.
+                let riserTop = stepCenterY - tileSize.height * 0.5
+                let riserBottom = gridOrigin.y - (stepRow <= 0 ? size.height * 0.42 : 0)
+                let riserHeight = max(tileSize.height * 0.5, riserTop - riserBottom)
+                let riser = SKSpriteNode(
+                    color: foundationColor,
+                    size: CGSize(width: stepWidth, height: riserHeight)
+                )
+                riser.position = CGPoint(x: stepCenterX, y: riserTop - riserHeight * 0.5)
+                riser.zPosition = -3
+                level.addChild(riser)
+
+                // Crisp vertical riser border trim so each step reads clearly.
+                let trimW: CGFloat = 3.0
+                for side in [-1.0, 1.0] as [CGFloat] {
+                    let trim = SKSpriteNode(
+                        color: girderColor,
+                        size: CGSize(width: trimW, height: riserHeight)
+                    )
+                    trim.position = CGPoint(
+                        x: stepCenterX + side * (stepWidth * 0.5 - trimW * 0.5),
+                        y: riserTop - riserHeight * 0.5
+                    )
+                    trim.zPosition = -2.5
+                    level.addChild(trim)
+                }
+
+                let collider = SKNode()
+                collider.name = "stepPlatform"
+                collider.position = CGPoint(x: stepCenterX, y: stepCenterY)
+                let body = SKPhysicsBody(rectangleOf: CGSize(width: stepWidth, height: tileSize.height))
+                body.categoryBitMask = PhysicsCategory.platform
+                body.friction = 0.0
+                body.restitution = 0.0
+                body.isDynamic = false
+                body.allowsRotation = false
+                collider.physicsBody = body
+                level.addChild(collider)
+            }
+        }
+
+        // 2d. Crumbling / falling bridge platforms from F directives.
         let bridgeTex = SKTexture(imageNamed: "metalblock")
         bridgeTex.filteringMode = .nearest
         for span in loaded.fallingBridges {

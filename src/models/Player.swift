@@ -173,24 +173,29 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         let floorMask = PhysicsCategory.platform | PhysicsCategory.block | PhysicsCategory.fallingBridge
         var isTouchingFloorBelow = false
         var isOnMovingPlatform = false
+        var isOnSlope = false
+        var slopeRatio: CGFloat = 0
         if let parentNode = parent {
             let feetInScene = scene.convert(CGPoint(x: position.x, y: position.y - size.height * 0.50), from: parentNode)
             let probeW = (scene.size.width / 5.0) * 0.28
-            let probeRect = CGRect(x: feetInScene.x - probeW * 0.5, y: feetInScene.y - 8, width: probeW, height: 10)
+            let probeRect = CGRect(x: feetInScene.x - probeW * 0.5, y: feetInScene.y - 10, width: probeW, height: 12)
             scene.physicsWorld.enumerateBodies(in: probeRect) { body, stop in
                 if (body.categoryBitMask & floorMask) != 0 {
                     isTouchingFloorBelow = true
                     if body.node?.name == Platform.movingPlatformName {
                         isOnMovingPlatform = true
                         stop.pointee = true
+                    } else if body.node?.name == Platform.slopePlatformName {
+                        isOnSlope = true
+                        slopeRatio = (body.node?.userData?[Platform.slopeRatioKey] as? CGFloat) ?? 0
                     }
                 }
             }
         }
 
-        // On a lift, the player's vertical speed matches the platform's, so skip the |vy| check there
-        // (otherwise you can't jump while an elevator is rising).
-        if isTouchingFloorBelow && (abs(playerVelocityY) < 25.0 || isOnMovingPlatform) && jumpLaunchTimer <= 0 {
+        // On a lift or slope, vertical velocity tracks the surface grade, so allow grounding there
+        // (otherwise jumping off a rising lift or climbing a ramp would flicker to airborne).
+        if isTouchingFloorBelow && (abs(playerVelocityY) < 25.0 || isOnMovingPlatform || isOnSlope) && jumpLaunchTimer <= 0 {
             isStanding = true
             coyoteTimer = 0.12
             if currentState == .idle || currentState == .jumping {
@@ -211,15 +216,36 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         let moveSpeed = (scene.size.width / 5.0) * (18 * kFrameRate / 667) * speedMultiplier
 
         if knockbackTimer > 0 {
+            physicsBody?.affectedByGravity = true
             knockbackTimer = max(0, knockbackTimer - dt)
         } else if isRightSelected && !isLeftSelected {
             xScale = 1.0
-            physicsBody?.velocity = CGVector(dx: moveSpeed, dy: playerVelocityY)
+            physicsBody?.affectedByGravity = true
+            if isOnSlope && jumpLaunchTimer <= 0 {
+                let targetVy = moveSpeed * slopeRatio + (slopeRatio >= 0 ? 6.0 : -18.0)
+                physicsBody?.velocity = CGVector(dx: moveSpeed, dy: targetVy)
+            } else {
+                physicsBody?.velocity = CGVector(dx: moveSpeed, dy: playerVelocityY)
+            }
         } else if isLeftSelected && !isRightSelected {
             xScale = -1.0
-            physicsBody?.velocity = CGVector(dx: -moveSpeed, dy: playerVelocityY)
+            physicsBody?.affectedByGravity = true
+            if isOnSlope && jumpLaunchTimer <= 0 {
+                let dx = -moveSpeed
+                let targetVy = dx * slopeRatio + (dx * slopeRatio >= 0 ? 6.0 : -18.0)
+                physicsBody?.velocity = CGVector(dx: dx, dy: targetVy)
+            } else {
+                physicsBody?.velocity = CGVector(dx: -moveSpeed, dy: playerVelocityY)
+            }
         } else if !isLeftSelected && !isRightSelected {
-            physicsBody?.velocity = CGVector(dx: 0, dy: playerVelocityY)
+            if isOnSlope && jumpLaunchTimer <= 0 {
+                // Prevent gravity drift when standing still on an incline or decline.
+                physicsBody?.affectedByGravity = false
+                physicsBody?.velocity = .zero
+            } else {
+                physicsBody?.affectedByGravity = true
+                physicsBody?.velocity = CGVector(dx: 0, dy: playerVelocityY)
+            }
         }
 
         let wantsToMove = isLeftSelected != isRightSelected
@@ -235,6 +261,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
         // Always prioritize jump immediately from any grounded/coyote state so taps never get dropped.
         if shouldJump && currentState != .jumping {
+            physicsBody?.affectedByGravity = true
             self.jump()
             currentState = .jumping
             trashBullets()

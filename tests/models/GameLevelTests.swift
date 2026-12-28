@@ -169,4 +169,34 @@ final class GameLevelTests: XCTestCase {
         XCTAssertTrue(grid.canJumpGap(fromCol: 3, row: 1, direction: 1))
         XCTAssertFalse(grid.canJumpGap(fromCol: 1, row: 1, direction: 1))
     }
+
+    func testSlopesAndStepsDirectivesParseAndPopulateGrid() {
+        let sample = """
+        HEADER 2 1 2 14 background2 platform2
+        T SLOPE TEST
+        SPAWN 1 2
+        GOAL 28 2
+        P 0 0 5
+        S 5 0 2 3
+        P 8 2 2
+        S 10 2 0 2
+        ST 14 1 3 1 2
+        """
+        guard let level = GameLevel.parse(sample) else {
+            XCTFail("Expected level with S and ST directives to parse")
+            return
+        }
+        XCTAssertEqual(level.slopes, [
+            SlopeSpan(col: 5, startRow: 0, endRow: 2, length: 3),
+            SlopeSpan(col: 10, startRow: 2, endRow: 0, length: 2),
+        ])
+        XCTAssertEqual(level.steps, [
+            StepSpan(col: 14, startRow: 1, stepCount: 3, stepDeltaRow: 1, treadWidth: 2),
+        ])
+        XCTAssertTrue(level.grid.isSolid(col: 5, row: 0))
+        XCTAssertTrue(level.grid.isSolid(col: 11, row: 0))
+        XCTAssertTrue(level.grid.isSolid(col: 14, row: 1))
+        XCTAssertTrue(level.grid.isSolid(col: 16, row: 2))
+        XCTAssertTrue(level.grid.isSolid(col: 18, row: 3))
+    }
 }

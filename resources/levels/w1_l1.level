@@ -88,12 +88,16 @@ E 92 1 riotEnforcer
 # Raised stepping stone between two 1-tile pits
 P 95 1 2
 C 95 4 2
-P 98 0 14
-B 100 6 coins 2
-B 102 6 mystery 1
-E 101 1 alienA
-E 104 1 missileBot
-C 105 3 2
+# Overpass ramp (incline -> crest -> decline) into the Neon Finale
+P 98 0 2
+S 100 0 2 3
+C 100 4 3
+P 103 2 2
+B 103 8 mystery 1
+E 104 3 missileBot
+S 105 2 0 2
+P 107 0 5
+C 107 3 2
 
 # === World-themed enemies: Neon City security forces ===
 E 20 1 securityDrone

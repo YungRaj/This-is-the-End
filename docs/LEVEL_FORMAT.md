@@ -89,6 +89,18 @@ F <col> <row> [length]
 ```
 Places `length` crumbling bridge segments starting at `(col, row)` that shake when stepped on, drop away after `0.45s`, and reform `3.5s` later.
 
+### 3d. Sloped Ramp / Incline / Decline (`S`) — Optional
+```text
+S <col> <startRow> <endRow> <length>
+```
+Creates a smooth sloped terrain polygon spanning `length` tiles from column `col`, ramping linearly from the top of `startRow` to the top of `endRow`. Use `endRow > startRow` for an incline and `endRow < startRow` for a decline. Storm Six climbs smoothly at full speed, hugs declines without bouncing, and stands still without sliding.
+
+### 3e. Stepped Staircase (`ST`) — Optional
+```text
+ST <col> <startRow> <stepCount> <stepDeltaRow> [treadWidth=1]
+```
+Generates `stepCount` contiguous terraced steps starting at `(col, startRow)`, advancing right by `treadWidth` tiles and shifting vertically by `stepDeltaRow` rows per step (`+1` ascending stairs, `-1` descending stairs), complete with solid architectural risers.
+
 ### 4. Platform Run (`P`)
 ```text
 P <col> <row> <length>

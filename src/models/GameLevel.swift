@@ -152,6 +152,30 @@ struct FallingBridgeSpan: Equatable {
     let length: Int
 }
 
+/// A sloped ramp / incline / decline (`S <col> <startRow> <endRow> <length>`).
+///
+/// Ramps linearly from the top of `startRow` at the left edge of `col` to the top of `endRow`
+/// at the right edge of `col + length - 1`. Use `endRow > startRow` for an incline and
+/// `endRow < startRow` for a decline.
+struct SlopeSpan: Equatable {
+    let col: Int
+    let startRow: Int
+    let endRow: Int
+    let length: Int
+}
+
+/// A terraced staircase run (`ST <col> <startRow> <stepCount> <stepDeltaRow> [treadWidth=1]`).
+///
+/// Generates `stepCount` contiguous steps advancing right by `treadWidth` tiles and shifting
+/// vertically by `stepDeltaRow` rows per step (`+1` ascending, `-1` descending).
+struct StepSpan: Equatable {
+    let col: Int
+    let startRow: Int
+    let stepCount: Int
+    let stepDeltaRow: Int
+    let treadWidth: Int
+}
+
 /// Supported enemy archetypes in `.level` sprite tables.
 enum EnemyKind: String, CaseIterable {
     case taserBot
@@ -255,6 +279,10 @@ final class GameLevel: NSObject {
     let hazards: [HazardSpan]
     /// Crumbling / falling bridge spans decoded from `F` directives.
     let fallingBridges: [FallingBridgeSpan]
+    /// Sloped ramps (inclines & declines) decoded from `S` directives.
+    let slopes: [SlopeSpan]
+    /// Stepped staircase runs decoded from `ST` directives.
+    let steps: [StepSpan]
     /// Optional mid-level checkpoint coordinates decoded from `CHECKPOINT` directives.
     let checkpoints: [TileCoord]
     /// High-launch jump pads decoded from `J` directives.
@@ -283,6 +311,8 @@ final class GameLevel: NSObject {
         movingPlatforms: [MovingPlatformDef] = [],
         hazards: [HazardSpan] = [],
         fallingBridges: [FallingBridgeSpan] = [],
+        slopes: [SlopeSpan] = [],
+        steps: [StepSpan] = [],
         checkpoints: [TileCoord] = [],
         jumpPads: [TileCoord] = [],
         enemySpawns: [EnemySpawn]
@@ -302,6 +332,8 @@ final class GameLevel: NSObject {
         self.movingPlatforms = movingPlatforms
         self.hazards = hazards
         self.fallingBridges = fallingBridges
+        self.slopes = slopes
+        self.steps = steps
         self.checkpoints = checkpoints
         self.jumpPads = jumpPads
         self.enemySpawns = enemySpawns
@@ -353,6 +385,8 @@ final class GameLevel: NSObject {
         var movingPlatforms: [MovingPlatformDef] = []
         var hazards: [HazardSpan] = []
         var fallingBridges: [FallingBridgeSpan] = []
+        var slopes: [SlopeSpan] = []
+        var steps: [StepSpan] = []
         var checkpoints: [TileCoord] = []
         var jumpPads: [TileCoord] = []
         var enemies: [EnemySpawn] = []
@@ -453,6 +487,33 @@ final class GameLevel: NSObject {
                     }
                 }
 
+            case "S":
+                if parts.count >= 5,
+                   let col = Int(parts[1]),
+                   let startRow = Int(parts[2]),
+                   let endRow = Int(parts[3]),
+                   let len = Int(parts[4]), len > 0 {
+                    slopes.append(SlopeSpan(col: col, startRow: startRow, endRow: endRow, length: len))
+                }
+
+            case "ST":
+                if parts.count >= 5,
+                   let col = Int(parts[1]),
+                   let startRow = Int(parts[2]),
+                   let stepCount = Int(parts[3]), stepCount > 0,
+                   let deltaRow = Int(parts[4]), deltaRow != 0 {
+                    let tread = (parts.count >= 6 ? Int(parts[5]) : nil) ?? 1
+                    if tread > 0 {
+                        steps.append(StepSpan(
+                            col: col,
+                            startRow: startRow,
+                            stepCount: stepCount,
+                            stepDeltaRow: deltaRow,
+                            treadWidth: tread
+                        ))
+                    }
+                }
+
             case "CHECKPOINT":
                 if parts.count >= 3, let col = Int(parts[1]), let row = Int(parts[2]) {
                     checkpoints.append(TileCoord(col: col, row: row))
@@ -502,6 +563,23 @@ final class GameLevel: NSObject {
             }
         }
 
+        for s in slopes {
+            let baseRow = min(s.startRow, s.endRow)
+            for offset in 0..<s.length {
+                grid.setTile(.platform, col: s.col + offset, row: baseRow)
+            }
+        }
+
+        for st in steps {
+            for i in 0..<st.stepCount {
+                let stepCol = st.col + i * st.treadWidth
+                let stepRow = st.startRow + i * st.stepDeltaRow
+                for offset in 0..<st.treadWidth {
+                    grid.setTile(.platform, col: stepCol + offset, row: stepRow)
+                }
+            }
+        }
+
         // Pre-sort enemy spawns by ascending x column (classic 16-bit sprite-table convention).
         enemies.sort { $0.col < $1.col }
 
@@ -521,6 +599,8 @@ final class GameLevel: NSObject {
             movingPlatforms: movingPlatforms,
             hazards: hazards,
             fallingBridges: fallingBridges,
+            slopes: slopes,
+            steps: steps,
             checkpoints: checkpoints,
             jumpPads: jumpPads,
             enemySpawns: enemies

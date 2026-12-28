@@ -23,7 +23,7 @@ C 25 3 1
 P 26 0 8
 B 28 1 metal 1
 E 30 1 missileBot
-E 32 1 alienA
+E 32 1 duneScorpion
 
 # === ACT 3: Crumbling Span -> Gapped Ferry -> Gapped Lift (row 7 over row 0 = 6 tiles open!) ===
 F 34 0 2
@@ -39,7 +39,7 @@ H 52 1 1
 C 56 3 1
 P 57 0 7
 E 59 1 missileBot
-E 61 1 taserBot
+E 61 1 duneScorpion
 
 # === ACT 4: Command Checkpoint, Armory & Gapped Ferry ===
 P 66 0 16
@@ -47,7 +47,7 @@ CHECKPOINT 68 1
 B 72 6 mystery 2
 B 75 6 coins 2
 C 73 3 4
-E 78 1 alienA
+E 78 1 duneScorpion
 F 82 0 2
 P 84 0 2
 M 87 0 2 3 0 3.0

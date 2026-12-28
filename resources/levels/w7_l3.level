@@ -15,7 +15,7 @@ J 19 1
 
 # === ACT 2: Ruined dome (row 7 over row 0) ===
 P 22 7 10
-E 25 8 cyborgTrooper
+E 25 8 astroMecha
 B 27 13 mystery 2
 E 29 8 sentinelOrb
 P 21 0 11
@@ -36,7 +36,7 @@ C 57 8 2
 
 # === ACT 4: Checkpoint beneath the relay ===
 P 60 7 9
-E 64 8 cyborgTrooper
+E 64 8 astroMecha
 P 60 0 14
 CHECKPOINT 62 1
 H 65 1 2
@@ -44,7 +44,7 @@ E 70 1 craterWorm
 E 72 1 lunarHopper
 C 74 4 2
 P 76 0 8
-E 79 1 sentinelOrb
+E 79 1 astroMecha
 F 84 0 2
 P 86 0 2
 M 89 0 2 3 0 2.8

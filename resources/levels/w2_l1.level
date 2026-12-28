@@ -29,7 +29,7 @@ C 39 6 2
 P 42 4 12
 CHECKPOINT 44 5
 B 47 10 mystery 1
-E 49 5 taserBot
+E 49 5 cryoSniper
 H 51 5 1
 C 51 7 3
 F 55 4 3
@@ -39,7 +39,7 @@ P 60 0 10
 P 66 7 7
 H 64 1 1
 B 68 13 mystery 1
-E 69 8 alienA
+E 69 8 cryoSniper
 C 70 3 1
 P 71 0 25
 E 72 1 taserBot
@@ -50,7 +50,7 @@ C 81 8 3
 E 82 1 missileBot
 E 86 1 alienA
 H 88 1 1
-E 90 1 taserBot
+E 90 1 cryoSniper
 
 # === World-themed enemies: Frozen Peaks wildlife ===
 E 26 1 frostYeti

@@ -440,6 +440,118 @@ struct EnemySpec {
                 behavior: .celestial, heightScreenFraction: 1.0 / 4.4,
                 isSpiked: true, bodyWidthFraction: 0.55
             )
+        case .riotEnforcer:
+            return EnemySpec(
+                kind: .riotEnforcer, enemyType: .cyborg,
+                maxHealth: 4, attackPower: 22, scoreValue: 220,
+                moveSpeedTilesPerSec: 1.4, chaseSpeedMultiplier: 1.25,
+                aggroRangeTiles: 6.0, preferredRangeTiles: 3.0,
+                telegraphDuration: 0.30, attackCooldown: 1.7,
+                knockbackResistance: 0.85, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "riotEnforcer_walk_1.png",
+                walkTextures: ["riotEnforcer_walk_1.png", "riotEnforcer_walk_2.png"],
+                walkFireTextures: ["riotEnforcer_fire.png"],
+                fireTextures: ["riotEnforcer_fire.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 360,
+                behavior: .walker, heightScreenFraction: 1.0 / 3.5,
+                bodyWidthFraction: 0.62
+            )
+        case .cryoSniper:
+            return EnemySpec(
+                kind: .cryoSniper, enemyType: .cyborg,
+                maxHealth: 3, attackPower: 24, scoreValue: 200,
+                moveSpeedTilesPerSec: 0, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 7.5, preferredRangeTiles: 7.5,
+                telegraphDuration: 0.42, attackCooldown: 2.2,
+                knockbackResistance: 0.9, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "cryoSniper_idle.png",
+                walkTextures: ["cryoSniper_idle.png"],
+                walkFireTextures: ["cryoSniper_fire.png"],
+                fireTextures: ["cryoSniper_fire.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 430,
+                behavior: .turret, heightScreenFraction: 1.0 / 4.8,
+                burstCount: 2, bodyWidthFraction: 0.52
+            )
+        case .duneScorpion:
+            return EnemySpec(
+                kind: .duneScorpion, enemyType: .alien,
+                maxHealth: 3, attackPower: 24, scoreValue: 220,
+                moveSpeedTilesPerSec: 1.45, chaseSpeedMultiplier: 1.25,
+                aggroRangeTiles: 5.5, preferredRangeTiles: 3.0,
+                telegraphDuration: 0.32, attackCooldown: 1.8,
+                knockbackResistance: 0.45, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "duneScorpion_walk_1.png",
+                walkTextures: ["duneScorpion_walk_1.png", "duneScorpion_walk_2.png"],
+                walkFireTextures: ["duneScorpion_fire.png"],
+                fireTextures: ["duneScorpion_fire.png"],
+                projectileTexture: "alienA_projectile", projectileSpeed: 350,
+                behavior: .walker, heightScreenFraction: 1.0 / 5.2,
+                isSpiked: true, bodyWidthFraction: 0.68
+            )
+        case .sporeStalker:
+            return EnemySpec(
+                kind: .sporeStalker, enemyType: .alien,
+                maxHealth: 3, attackPower: 22, scoreValue: 210,
+                moveSpeedTilesPerSec: 0, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 6.5, preferredRangeTiles: 6.5,
+                telegraphDuration: 0.38, attackCooldown: 2.1,
+                knockbackResistance: 1.0, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "sporeStalker_idle.png",
+                walkTextures: ["sporeStalker_idle.png"],
+                walkFireTextures: ["sporeStalker_fire.png"],
+                fireTextures: ["sporeStalker_fire.png"],
+                projectileTexture: "alienA_projectile", projectileSpeed: 320,
+                behavior: .turret, heightScreenFraction: 1.0 / 4.4,
+                isSpiked: true, burstCount: 2, bodyWidthFraction: 0.58
+            )
+        case .lavaBat:
+            return EnemySpec(
+                kind: .lavaBat, enemyType: .alien,
+                maxHealth: 2, attackPower: 24, scoreValue: 220,
+                moveSpeedTilesPerSec: 2.2, chaseSpeedMultiplier: 1.35,
+                aggroRangeTiles: 6.5, preferredRangeTiles: 2.0,
+                telegraphDuration: 0.35, attackCooldown: 2.0,
+                knockbackResistance: 0.25, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "lavaBat_1.png",
+                walkTextures: ["lavaBat_1.png", "lavaBat_2.png"],
+                walkFireTextures: ["lavaBat_dive.png"],
+                fireTextures: ["lavaBat_dive.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .flyer, heightScreenFraction: 1.0 / 5.2,
+                bodyWidthFraction: 0.62
+            )
+        case .bioBrute:
+            return EnemySpec(
+                kind: .bioBrute, enemyType: .cyborg,
+                maxHealth: 4, attackPower: 28, scoreValue: 300,
+                moveSpeedTilesPerSec: 1.5, chaseSpeedMultiplier: 1.3,
+                aggroRangeTiles: 6.0, preferredRangeTiles: 1.2,
+                telegraphDuration: 0.35, attackCooldown: 1.5,
+                knockbackResistance: 0.75, canJumpGaps: true, artDefaultFacing: -1,
+                standTexture: "bioBrute_crouch.png",
+                walkTextures: ["bioBrute_crouch.png"],
+                walkFireTextures: ["bioBrute_jump.png"],
+                fireTextures: ["bioBrute_jump.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .hopper, heightScreenFraction: 1.0 / 3.9,
+                bodyWidthFraction: 0.68, hopPower: 1.15
+            )
+        case .astroMecha:
+            return EnemySpec(
+                kind: .astroMecha, enemyType: .robot,
+                maxHealth: 4, attackPower: 28, scoreValue: 340,
+                moveSpeedTilesPerSec: 1.1, chaseSpeedMultiplier: 1.15,
+                aggroRangeTiles: 7.0, preferredRangeTiles: 3.8,
+                telegraphDuration: 0.35, attackCooldown: 1.9,
+                knockbackResistance: 0.85, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "astroMecha_walk_1.png",
+                walkTextures: ["astroMecha_walk_1.png", "astroMecha_walk_2.png"],
+                walkFireTextures: ["astroMecha_fire.png"],
+                fireTextures: ["astroMecha_fire.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 400,
+                behavior: .walker, heightScreenFraction: 1.0 / 3.9,
+                burstCount: 2, bodyWidthFraction: 0.65
+            )
         }
     }
 }

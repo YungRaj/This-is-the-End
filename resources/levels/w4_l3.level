@@ -11,7 +11,7 @@ E 7 1 camoSniper
 C 10 3 1
 P 11 0 7
 H 13 1 1
-E 15 1 alienA
+E 15 1 sporeStalker
 J 17 1
 
 # === ACT 2: Two-tier trench (row 7 over row 0) ===
@@ -36,14 +36,14 @@ E 56 8 camoSniper
 P 52 0 14
 H 55 1 2
 E 58 1 giantHornet
-E 61 1 taserBot
+E 61 1 sporeStalker
 
 # === ACT 4: Checkpoint & armory ===
 P 68 0 15
 CHECKPOINT 70 1
 B 73 6 mystery 2
 C 74 3 4
-E 77 1 camoSniper
+E 77 1 sporeStalker
 F 83 0 2
 P 85 0 2
 M 88 0 2 3 0 3.2

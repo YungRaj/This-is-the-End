@@ -12,7 +12,7 @@ E 8 1 magmaCrawler
 C 10 3 1
 P 11 0 6
 H 13 1 1
-E 15 1 taserBot
+E 15 1 lavaBat
 C 17 3 1
 P 18 0 9
 H 20 1 1
@@ -41,13 +41,13 @@ E 72 8 miningMech
 B 71 13 coins 2
 E 67 1 magmaCrawler
 H 72 1 1
-E 76 1 taserBot
+E 76 1 lavaBat
 
 # === ACT 4: Refinery lift & lava-vent finale ===
 M 80 1 2 0 6 3.2
 C 80 8 2
 P 83 7 8
-E 87 8 magmaCrawler
+E 87 8 lavaBat
 F 91 7 3
 P 83 0 12
 H 86 1 1

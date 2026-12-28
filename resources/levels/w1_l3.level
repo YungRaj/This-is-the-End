@@ -27,7 +27,7 @@ H 23 1 1
 B 26 1 metal 1
 E 28 1 missileBot
 H 31 1 1
-E 33 1 taserBot
+E 33 1 riotEnforcer
 
 # === ACT 3: Crumbling Catwalk -> Gapped Ferry -> Gapped Lift (timed jumps!) ===
 F 36 0 2
@@ -43,7 +43,7 @@ E 56 8 alienA
 P 52 0 14
 H 55 1 2
 E 58 1 alienA
-E 60 1 taserBot
+E 60 1 riotEnforcer
 E 63 1 missileBot
 
 # === ACT 4: Checkpoint, Pre-Boss Armory & Gapped Ferry ===
@@ -68,7 +68,7 @@ B 103 13 mystery 1
 B 113 13 coins 2
 C 103 9 2
 C 113 9 2
-E 103 8 taserBot
+E 103 8 riotEnforcer
 E 113 8 alienA
 BOSS 110 1
 

@@ -19,7 +19,7 @@ F 22 3 3
 P 26 3 12
 P 30 10 6
 B 32 16 mystery 1
-E 31 11 taserBot
+E 31 11 cryoSniper
 B 29 4 wood 1
 E 34 4 missileBot
 J 36 4
@@ -50,11 +50,11 @@ E 88 3 alienA
 P 90 9 7
 B 93 15 mystery 1
 H 92 3 2
-E 92 10 alienA
+E 92 10 cryoSniper
 E 95 3 missileBot
 J 88 3
 C 99 10 3
-E 102 3 taserBot
+E 102 3 cryoSniper
 H 104 3 1
 E 106 3 alienA
 

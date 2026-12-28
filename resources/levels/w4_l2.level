@@ -13,7 +13,7 @@ E 12 2 camoSniper
 P 15 2 4
 C 15 5 3
 P 20 1 3
-E 21 2 alienA
+E 21 2 sporeStalker
 P 24 0 10
 H 27 1 1
 E 29 1 giantHornet
@@ -31,7 +31,7 @@ P 48 0 12
 CHECKPOINT 50 1
 E 53 1 giantHornet
 B 54 6 coins 2
-E 57 1 camoSniper
+E 57 1 sporeStalker
 
 # === ACT 3: Collapsing rope bridges across the gorge ===
 F 60 0 3
@@ -42,7 +42,7 @@ C 66 3 2
 P 68 0 3
 F 71 0 3
 P 74 0 16
-E 77 1 alienA
+E 77 1 sporeStalker
 H 80 1 1
 E 82 1 missileBot
 P 79 7 7

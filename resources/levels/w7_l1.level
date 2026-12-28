@@ -15,7 +15,7 @@ E 15 1 craterWorm
 C 18 4 2
 P 20 0 8
 H 22 1 1
-E 25 1 cyborgTrooper
+E 25 1 astroMecha
 J 27 1
 
 # === ACT 3: Habitat roof (row 7) vs. regolith trench (row 0) ===
@@ -48,7 +48,7 @@ F 76 0 3
 C 76 3 3
 P 79 0 9
 H 81 1 1
-E 84 1 lunarHopper
+E 84 1 astroMecha
 
 # === ACT 6: Radio-tower lift to the base exit ===
 M 89 1 2 0 6 3.0
@@ -56,7 +56,7 @@ C 89 8 2
 P 92 7 8
 E 95 8 craterWorm
 P 92 0 20
-E 98 1 lunarHopper
+E 98 1 astroMecha
 H 102 1 1
 E 104 1 craterWorm
 

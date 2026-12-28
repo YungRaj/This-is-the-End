@@ -11,7 +11,7 @@ E 6 1 alienA
 J 9 1
 C 10 6 2
 P 12 4 5
-E 14 5 alienA
+E 14 5 duneScorpion
 C 17 7 1
 P 18 4 4
 H 20 5 1
@@ -31,7 +31,7 @@ C 44 6 3
 P 49 2 12
 CHECKPOINT 51 3
 B 54 8 mystery 2
-E 57 3 taserBot
+E 57 3 duneScorpion
 M 63 2 2 0 7 3.2
 P 66 9 12
 B 70 15 coins 3
@@ -52,7 +52,7 @@ E 93 3 alienA
 C 95 5 1
 P 96 2 16
 F 97 9 3
-E 98 3 alienA
+E 98 3 duneScorpion
 E 100 3 missileBot
 E 103 3 alienA
 H 106 3 1

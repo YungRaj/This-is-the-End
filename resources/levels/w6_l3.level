@@ -13,7 +13,7 @@ M 13 0 2 3 0 3.0
 C 14 3 3
 P 20 0 10
 H 23 1 1
-E 26 1 cyborgTrooper
+E 26 1 bioBrute
 J 29 1
 
 # === ACT 2: Command gantry (row 7 over row 0) ===
@@ -34,7 +34,7 @@ P 54 0 14
 CHECKPOINT 56 1
 B 59 6 mystery 2
 E 62 1 sentinelOrb
-E 65 1 cyborgTrooper
+E 65 1 bioBrute
 M 69 1 2 0 6 3.2
 P 72 7 9
 E 76 8 cyborgTrooper
@@ -56,6 +56,6 @@ B 103 13 mystery 1
 B 114 13 coins 2
 C 103 9 2
 C 114 9 2
-E 103 8 cyborgTrooper
+E 103 8 bioBrute
 E 114 8 sentinelOrb
 BOSS 108 1

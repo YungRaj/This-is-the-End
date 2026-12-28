@@ -19,7 +19,7 @@ F 22 3 3
 P 26 3 12
 P 30 10 6
 B 32 16 mystery 1
-E 31 11 magmaCrawler
+E 31 11 lavaBat
 E 34 4 miningMech
 J 36 4
 
@@ -48,8 +48,8 @@ P 84 2 28
 B 87 3 wood 1
 E 89 3 miningMech
 P 91 9 7
-E 94 10 magmaCrawler
+E 94 10 lavaBat
 H 93 3 2
-E 101 3 taserBot
+E 101 3 lavaBat
 E 104 3 miningMech
 H 106 3 1

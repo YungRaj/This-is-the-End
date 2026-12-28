@@ -198,6 +198,21 @@ enum EnemyKind: String, CaseIterable {
     case angrySun
     /// World 7 lunar sky-stalker that hovers overhead and swoops in a blazing crescent arc.
     case angryMoon
+    // Expanded world-themed enemies (1 per world)
+    /// World 1 heavy cyberpunk riot-shield officer marching forward and firing stun bolts.
+    case riotEnforcer
+    /// World 2 snow-camo arctic sniper firing fast 2-shot icy bursts down long ledges.
+    case cryoSniper
+    /// World 3 armored desert scorpion with a spiked tail that fires plasma stinger bolts.
+    case duneScorpion
+    /// World 4 bioluminescent carnivorous jungle plant spitting toxic spore bursts.
+    case sporeStalker
+    /// World 5 molten-veined volcanic cavern bat that swoops and dive-bombs.
+    case lavaBat
+    /// World 6 hulking cyber-mutant juggernaut that leaps in crushing arcs.
+    case bioBrute
+    /// World 7 NASA-styled lunar plasma walker mech firing 2-shot plasma volleys.
+    case astroMecha
 }
 
 /// Entry in the `x`-sorted enemy spawn table (`E <col> <row> <kind>`).

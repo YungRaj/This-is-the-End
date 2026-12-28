@@ -24,7 +24,7 @@ H 20 1 1
 C 24 3 1
 P 25 0 11
 B 27 1 metal 1
-E 30 1 cyborgTrooper
+E 30 1 bioBrute
 E 32 1 sentinelOrb
 
 # === ACT 3: Reactor shaft shuttles & lift ===
@@ -45,7 +45,7 @@ E 67 8 sentinelOrb
 P 60 0 16
 CHECKPOINT 62 1
 H 66 1 2
-E 70 1 cyborgTrooper
+E 70 1 bioBrute
 J 73 1
 
 # === ACT 5: Core access ===
@@ -60,5 +60,5 @@ P 92 0 2
 M 95 0 2 3 0 3.0
 C 96 3 3
 P 102 0 10
-E 104 1 cyborgTrooper
+E 104 1 bioBrute
 E 106 1 sentinelOrb

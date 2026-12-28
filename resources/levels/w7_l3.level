@@ -1,0 +1,69 @@
+# World 7, Level 3 — DARK SIDE OF THE MOON (8 Screens / 128 Tiles) — FINAL SHOWDOWN
+HEADER 7 3 8 18 background7 platform7
+T DARK SIDE OF THE MOON
+SPAWN 1 2
+GOAL 122 2
+
+# === ACT 1: Shadow line ===
+P 0 0 10
+B 4 6 mystery 1
+E 7 1 lunarHopper
+C 10 4 2
+P 12 0 8
+E 14 1 craterWorm
+J 19 1
+
+# === ACT 2: Ruined dome (row 7 over row 0) ===
+P 22 7 10
+E 25 8 cyborgTrooper
+B 27 13 mystery 2
+E 29 8 sentinelOrb
+P 21 0 11
+E 24 1 lunarHopper
+H 28 1 1
+
+# === ACT 3: Bridge, twin shuttles & the long lift ===
+F 32 0 2
+P 34 0 2
+M 37 0 2 3 0 2.8
+C 38 3 3
+P 44 0 2
+M 47 0 2 3 0 2.8
+C 48 3 3
+P 54 0 2
+M 57 1 2 0 6 3.0
+C 57 8 2
+
+# === ACT 4: Checkpoint beneath the relay ===
+P 60 7 9
+E 64 8 cyborgTrooper
+P 60 0 14
+CHECKPOINT 62 1
+H 65 1 2
+E 70 1 craterWorm
+E 72 1 lunarHopper
+C 74 4 2
+P 76 0 8
+E 79 1 sentinelOrb
+F 84 0 2
+P 86 0 2
+M 89 0 2 3 0 2.8
+C 90 3 3
+
+# === ACT 5: Villain V's final stand ===
+P 96 0 32
+P 101 7 6
+P 112 7 6
+J 99 1
+J 110 1
+B 103 13 mystery 1
+B 114 13 mystery 1
+C 103 9 2
+C 114 9 2
+E 103 8 lunarHopper
+E 114 8 sentinelOrb
+BOSS 108 1
+
+# === Celestial sky-stalker ===
+E 26 1 angryMoon
+E 70 1 angryMoon

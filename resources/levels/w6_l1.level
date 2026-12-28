@@ -1,0 +1,52 @@
+# World 6, Level 1 — AIRLOCK SECTOR (7 Screens / 112 Tiles)
+HEADER 6 1 7 18 background6 platform6
+T AIRLOCK SECTOR
+SPAWN 1 2
+GOAL 107 4
+
+# === ACT 1: Airlock & the first maintenance shuttle ===
+P 0 0 12
+B 4 6 mystery 1
+E 7 1 cyborgTrooper
+H 5 1 1
+M 13 0 2 3 0 3.0
+C 14 3 3
+P 20 0 2
+
+# === ACT 2: Cargo lift to the hangar deck (row 6) ===
+M 23 1 2 0 5 3.0
+C 23 7 2
+P 26 6 10
+E 29 7 sentinelOrb
+B 31 12 mystery 2
+E 33 7 cyborgTrooper
+F 36 6 3
+
+# === ACT 3: Checkpoint & docking shuttle ===
+P 40 2 12
+CHECKPOINT 42 3
+H 45 3 1
+B 47 8 coins 2
+E 49 3 sentinelOrb
+E 51 3 cyborgTrooper
+M 53 2 2 3 0 3.0
+C 54 5 3
+
+# === ACT 4: Observation deck (row 9 over row 2) & final shuttle ===
+P 60 2 12
+P 66 9 7
+B 69 15 mystery 1
+E 69 10 cyborgTrooper
+E 63 3 sentinelOrb
+H 68 3 1
+C 72 5 1
+P 73 2 13
+B 76 3 metal 1
+E 79 3 cyborgTrooper
+E 83 3 sentinelOrb
+M 87 2 2 2 0 2.8
+C 88 5 2
+P 93 2 19
+H 97 3 1
+E 99 3 sentinelOrb
+E 102 3 cyborgTrooper

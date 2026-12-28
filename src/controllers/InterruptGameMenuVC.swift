@@ -354,11 +354,21 @@ class InterruptGameMenuVC: UIViewController {
             }
         } else if mode == .gameOver || mode == .levelCompleted || mode == .worldCompleted {
             if let continueGame, continueGame.frame.contains(point), let parentVC = parent {
+                if mode == .worldCompleted,
+                   let titeVC = parentVC as? TITEViewController,
+                   let data = titeVC.gameDataSelected,
+                   data.worlds >= GameLevel.finalWorld {
+                    // Campaign complete: save at the final world's start and return to the save slots.
+                    data.levels = 1
+                    data.save(toState: data.state)
+                    loadGameMenu()
+                    return
+                }
                 if let titeVC = parentVC as? TITEViewController, let data = titeVC.gameDataSelected {
                     if mode == .levelCompleted {
                         data.levels += 1
                     } else if mode == .worldCompleted {
-                        data.worlds = min(7, data.worlds + 1)
+                        data.worlds = min(Int32(GameLevel.finalWorld), data.worlds + 1)
                         data.levels = 1
                     } else if mode == .gameOver {
                         data.health = 100

@@ -1,6 +1,6 @@
-# World 2, Level 1 — CANYON OUTPOST (6 Screens / 96 Tiles)
+# World 2, Level 1 — FROSTBITE PASS (6 Screens / 96 Tiles)
 HEADER 2 1 6 18 background2 platform2
-T CANYON OUTPOST
+T FROSTBITE PASS
 SPAWN 1 2
 GOAL 91 2
 

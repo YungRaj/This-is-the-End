@@ -173,6 +173,31 @@ enum EnemyKind: String, CaseIterable {
     case desertVulture
     /// Lurks under the sand and erupts when the player walks over it.
     case sandWorm
+    // World 4 — Forest Outpost
+    /// Camouflaged sniper behind sandbags: long-range, slow, powerful single shots.
+    case camoSniper
+    /// Mutant forest hornet that buzzes overhead and dives stinger-first.
+    case giantHornet
+    // World 5 — Mars Mining Colony
+    /// Molten, magma-spiked crawler: stomping it burns, so it must be shot.
+    case magmaCrawler
+    /// Heavy drill-armed mining mech that lobs missiles.
+    case miningMech
+    // World 6 — Orbital Station
+    /// Armored cyborg trooper firing 2-shot plasma bursts.
+    case cyborgTrooper
+    /// Floating security orb that charges its laser eye and rams the player.
+    case sentinelOrb
+    // World 7 — The Moon
+    /// Lanky moon alien that bounds across craters in huge low-gravity leaps.
+    case lunarHopper
+    /// Armored worm that erupts out of moon dust.
+    case craterWorm
+    // Celestial sky-stalkers (inspired by Mario's Angry Sun & SMW Moon)
+    /// World 3 desert sky-stalker that hovers overhead and swoops in a fiery U-arc.
+    case angrySun
+    /// World 7 lunar sky-stalker that hovers overhead and swoops in a blazing crescent arc.
+    case angryMoon
 }
 
 /// Entry in the `x`-sorted enemy spawn table (`E <col> <row> <kind>`).
@@ -267,6 +292,9 @@ final class GameLevel: NSObject {
         self.enemySpawns = enemySpawns
         super.init()
     }
+
+    /// Number of worlds in the campaign (each has 3 levels; level 3 is a Villain V boss arena).
+    static let finalWorld = 7
 
     /// Loads `w<world>_l<level>.level` from `Bundle.main`, falling back to `w1_l1.level` if missing.
     /// - Parameters:
@@ -511,7 +539,7 @@ final class GameLevel: NSObject {
             world: world,
             level: level,
             screens: 2,
-            backgroundSet: "background\(min(max(world, 1), 5))",
+            backgroundSet: "background\(min(max(world, 1), 7))",
             platformTile: "platform\(min(max(world, 1), 7))",
             playerSpawn: TileCoord(col: 1, row: 2),
             goal: TileCoord(col: 28, row: 2),

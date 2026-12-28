@@ -161,12 +161,14 @@ final class ThisIsTheEndTests: XCTestCase {
         XCTAssertEqual(level.enemySpawns.map(\.kind), [.taserBot, .alienA, .missileBot])
     }
 
-    func testBundledAll9CampaignLevelsLoadCleanly() {
-        for world in 1...3 {
+    func testBundledAllCampaignLevelsLoadCleanly() {
+        for world in 1...GameLevel.finalWorld {
             for lvl in 1...3 {
                 let loaded = GameLevel.load(world: world, level: lvl)
                 XCTAssertEqual(loaded.world, world)
                 XCTAssertEqual(loaded.level, lvl)
+                XCTAssertEqual(loaded.backgroundSet, "background\(world)")
+                XCTAssertEqual(loaded.platformTile, "platform\(world)")
                 XCTAssertFalse(loaded.title.isEmpty)
                 XCTAssertGreaterThan(loaded.platforms.count, 0)
                 XCTAssertGreaterThan(loaded.fallingBridges.count, 0)
@@ -229,7 +231,7 @@ final class ThisIsTheEndTests: XCTestCase {
     /// vertical headroom (>= 6 open tile rows between any stacked platforms, >= 5 open tile rows
     /// under any overhead block) so Storm Six (~3.5 tiles tall) NEVER gets blocked or wedged!
     func testAllLevelsPassStrictGeometryAndClearanceChecks() {
-        for world in 1...3 {
+        for world in 1...GameLevel.finalWorld {
             for lvl in 1...3 {
                 let level = GameLevel.load(world: world, level: lvl)
                 let tag = "W\(world)-L\(lvl)"
@@ -409,6 +411,35 @@ final class ThisIsTheEndTests: XCTestCase {
             enemy.updateAI(dt: 1.0 / 60.0, player: player, grid: grid, tileSize: tileSize, gridOrigin: origin)
             XCTAssertEqual(enemy.facing, -1, "Enemy should patrol smoothly left without mistaking the floor for a wall")
             XCTAssertEqual(enemy.xScale, 1.0)
+        }
+    }
+
+    func testVillainVMoveSetsGrowEachWorldAndBossHPScales() {
+        var previous = 0
+        for world in 1...GameLevel.finalWorld {
+            let moves = Enemy.bossMoves(for: world)
+            XCTAssertFalse(moves.isEmpty)
+            if world == GameLevel.finalWorld {
+                XCTAssertGreaterThanOrEqual(moves.count, previous, "Final boss should use the biggest move set")
+            }
+            previous = max(previous, moves.count)
+        }
+        let boss = Enemy(kind: .bossV, size: CGSize(width: 60, height: 100))
+        boss.configureBoss(world: 7)
+        XCTAssertGreaterThan(boss.maxHP, EnemySpec.spec(for: .bossV).maxHealth)
+        XCTAssertEqual(boss.health, boss.maxHP)
+    }
+
+    func testEveryEnemyKindHasArtBundled() {
+        for kind in EnemyKind.allCases {
+            let spec = EnemySpec.spec(for: kind)
+            for name in [spec.standTexture] + spec.walkTextures + spec.fireTextures {
+                let base = (name as NSString).deletingPathExtension
+                XCTAssertNotNil(
+                    Bundle.main.path(forResource: base, ofType: "png") ?? Bundle(for: Enemy.self).path(forResource: base, ofType: "png"),
+                    "Missing texture \(name) for \(kind)"
+                )
+            }
         }
     }
 }

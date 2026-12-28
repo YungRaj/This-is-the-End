@@ -53,55 +53,113 @@ for y in 1..<(H - 1) {
 px = cleaned
 func opaque(_ x: Int, _ y: Int) -> Bool { px[(y * W + x) * 4 + 3] > 0 }
 
-// 2. Split frames by runs of columns containing foreground.
-var colHas = [Bool](repeating: false, count: W)
-for x in 0..<W {
-    var n = 0
-    for y in 0..<H where opaque(x, y) { n += 1; if n > 2 { break } }
-    colHas[x] = n > 2
+// 2. Extract frames via 2D connected components (4-connected flood-fill) so a trailing foot
+// extending horizontally under the previous frame's gun barrel NEVER bleeds across frames!
+var compId = [Int](repeating: 0, count: W * H)
+struct Comp {
+    let id: Int
+    var count: Int
+    var minX, maxX, minY, maxY: Int
+    var sumX: Int
 }
-var runs: [(Int, Int)] = []
-var x = 0
-while x < W {
-    if colHas[x] {
-        var e = x
-        var gap = 0
-        var j = x
-        while j < W {
-            if colHas[j] { e = j; gap = 0 } else { gap += 1; if gap > 14 { break } }
-            j += 1
-        }
-        runs.append((x, e))
-        x = e + 1
-    } else { x += 1 }
-}
-runs = runs.filter { $0.1 - $0.0 > 25 }
-// Keep the `names.count` widest runs, in left-to-right order.
-if runs.count > names.count {
-    runs = Array(runs.sorted { ($0.1 - $0.0) > ($1.1 - $1.0) }.prefix(names.count)).sorted { $0.0 < $1.0 }
-}
-guard runs.count == names.count else { fatalError("found \(runs.count) frames, expected \(names.count): \(runs)") }
+var comps: [Comp] = []
+var queue = [Int]()
+queue.reserveCapacity(8192)
+var nextId = 1
 
-// 3. Crop each frame to its bounding box.
+for y in 0..<H {
+    for x in 0..<W {
+        let idx = y * W + x
+        guard compId[idx] == 0 && px[idx * 4 + 3] > 0 else { continue }
+        let cid = nextId
+        nextId += 1
+        compId[idx] = cid
+        queue.removeAll(keepingCapacity: true)
+        queue.append(idx)
+        var head = 0
+        var c = Comp(id: cid, count: 0, minX: x, maxX: x, minY: y, maxY: y, sumX: 0)
+        while head < queue.count {
+            let cur = queue[head]; head += 1
+            let cx = cur % W, cy = cur / W
+            c.count += 1
+            c.sumX += cx
+            if cx < c.minX { c.minX = cx }
+            if cx > c.maxX { c.maxX = cx }
+            if cy < c.minY { c.minY = cy }
+            if cy > c.maxY { c.maxY = cy }
+            let neighbors = [(cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)]
+            for (nx, ny) in neighbors {
+                guard nx >= 0 && nx < W && ny >= 0 && ny < H else { continue }
+                let nidx = ny * W + nx
+                if compId[nidx] == 0 && px[nidx * 4 + 3] > 0 {
+                    compId[nidx] = cid
+                    queue.append(nidx)
+                }
+            }
+        }
+        comps.append(c)
+    }
+}
+
+// Keep the `names.count` largest connected components (the actual characters), sorted left-to-right.
+// Also absorb any tiny disconnected speckles (e.g. a detached pixel) into the nearest major component.
+let majorComps = Array(comps.sorted { $0.count > $1.count }.prefix(names.count)).sorted {
+    ($0.sumX / max(1, $0.count)) < ($1.sumX / max(1, $1.count))
+}
+guard majorComps.count == names.count else {
+    fatalError("found \(majorComps.count) connected components, expected \(names.count)")
+}
+
+// Map each component id to its target frame index (0..<names.count), ignoring tiny dust < 15px
+// and absorbing small nearby parts (e.g. detached muzzle/visor pixel) into the closest major frame.
+var compToFrame = [Int: Int]()
+for (fi, mc) in majorComps.enumerated() { compToFrame[mc.id] = fi }
+for c in comps where compToFrame[c.id] == nil && c.count >= 8 {
+    let cx = c.sumX / max(1, c.count)
+    let cy = (c.minY + c.maxY) / 2
+    var bestFi = -1, bestDist = Int.max
+    for (fi, mc) in majorComps.enumerated() {
+        let dx = max(0, max(mc.minX - cx, cx - mc.maxX))
+        let dy = max(0, max(mc.minY - cy, cy - mc.maxY))
+        let d = dx * dx + dy * dy
+        if d < bestDist { bestDist = d; bestFi = fi }
+    }
+    if bestFi >= 0 && bestDist <= 30 * 30 {
+        compToFrame[c.id] = bestFi
+    }
+}
+
+// 3. Compute tight bounding box for each frame (using only pixels belonging to that frame).
 struct Frame { let x0, y0, w, h: Int }
 var frames: [Frame] = []
-for (a, b) in runs {
-    var top = H, bot = -1
-    for yy in 0..<H { for xx in a...b where opaque(xx, yy) { top = min(top, yy); bot = max(bot, yy); break } }
-    frames.append(Frame(x0: a, y0: top, w: b - a + 1, h: bot - top + 1))
+for fi in 0..<names.count {
+    var x0 = W, x1 = -1, y0 = H, y1 = -1
+    for y in 0..<H {
+        for x in 0..<W {
+            if compToFrame[compId[y * W + x]] == fi {
+                if x < x0 { x0 = x }
+                if x > x1 { x1 = x }
+                if y < y0 { y0 = y }
+                if y > y1 { y1 = y }
+            }
+        }
+    }
+    frames.append(Frame(x0: x0, y0: y0, w: x1 - x0 + 1, h: y1 - y0 + 1))
 }
 let canvasW = frames.map(\.w).max()!, canvasH = frames.map(\.h).max()!
 let scale = Double(targetH) / Double(canvasH)
 let outW = max(1, Int((Double(canvasW) * scale).rounded())), outH = targetH
 
 for (fi, f) in frames.enumerated() {
-    // Paste onto a shared full-res canvas (memory row 0 = top of image).
+    // Paste ONLY pixels belonging to frame `fi` onto a shared full-res canvas.
     var canvas = [UInt8](repeating: 0, count: canvasW * canvasH * 4)
-    let offX = align == "center" ? (canvasW - f.w) / 2 : (canvasW - f.w)
+    let offX = align == "center" ? (canvasW - f.w) / 2 : (align == "left" ? 0 : (canvasW - f.w))
     let offY = canvasH - f.h // bottom-aligned
     for yy in 0..<f.h {
         for xx in 0..<f.w {
-            let si = ((f.y0 + yy) * W + (f.x0 + xx)) * 4
+            let srcIdx = (f.y0 + yy) * W + (f.x0 + xx)
+            guard compToFrame[compId[srcIdx]] == fi else { continue }
+            let si = srcIdx * 4
             let di = ((offY + yy) * canvasW + (offX + xx)) * 4
             canvas[di] = px[si]; canvas[di + 1] = px[si + 1]; canvas[di + 2] = px[si + 2]; canvas[di + 3] = px[si + 3]
         }

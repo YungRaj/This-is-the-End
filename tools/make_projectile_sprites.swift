@@ -60,3 +60,14 @@ render("sentryTurret_bolt", [
     ".KCYYYYK",
     "..KKKKKK",
 ])
+
+// Cyborg trooper plasma bolt (faces left).
+render("plasma_bolt", [
+    "...KKKKKK",
+    "..KCCCCCK",
+    ".KCWWWWCK",
+    "KCWWWWWCK",
+    ".KCWWWWCK",
+    "..KCCCCCK",
+    "...KKKKKK",
+])

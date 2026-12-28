@@ -1,6 +1,6 @@
-# World 2, Level 3 — IRON CITADEL (7 Screens / 112 Tiles)
+# World 2, Level 3 — ICE CITADEL (7 Screens / 112 Tiles)
 HEADER 2 3 7 18 background2 platform2
-T IRON CITADEL
+T ICE CITADEL
 SPAWN 1 2
 GOAL 107 2
 
@@ -41,12 +41,12 @@ P 62 0 2
 M 65 0 2 3 0 3.2
 C 67 3 3
 
-# === ACT 4: Iron Citadel Boss Arena (row 7 side balconies over row 0 = 6 tiles open!) ===
+# === ACT 4: Ice Citadel Boss Arena (row 7 side balconies over row 0 = 6 tiles open!) ===
 P 72 0 40
 P 78 7 6
 P 92 7 6
 J 75 1
-J 100 1
+J 90 1
 B 80 13 mystery 1
 B 94 13 coins 2
 E 80 8 taserBot

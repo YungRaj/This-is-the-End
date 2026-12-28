@@ -55,8 +55,6 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
     var bullets: [Bullet] = []
     /// `true` when the player's vertical velocity is effectively zero (grounded).
     var isStanding: Bool = false
-    /// Signals the run-and-gun loop to exit cleanly when the fire button is released.
-    var shouldExitMoveAndAttack: Bool = false
     /// `true` during the brief post-hit invulnerability window (i-frames).
     var isInvulnerable: Bool = false
     /// `true` when Storm Six has upgraded to the Rifle (`R`) weapon sprite set and double bullet damage.
@@ -176,8 +174,8 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         var isTouchingFloorBelow = false
         var isOnMovingPlatform = false
         if let parentNode = parent {
-            let feetInScene = scene.convert(CGPoint(x: position.x, y: position.y - size.height * 0.44), from: parentNode)
-            let probeW = size.width * 0.28
+            let feetInScene = scene.convert(CGPoint(x: position.x, y: position.y - size.height * 0.50), from: parentNode)
+            let probeW = (scene.size.width / 5.0) * 0.28
             let probeRect = CGRect(x: feetInScene.x - probeW * 0.5, y: feetInScene.y - 8, width: probeW, height: 10)
             scene.physicsWorld.enumerateBodies(in: probeRect) { body, stop in
                 if (body.categoryBitMask & floorMask) != 0 {
@@ -210,7 +208,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         let isRightSelected = scene.rightButton.isSelected
         let isLeftSelected = scene.leftButton.isSelected
         let speedMultiplier: CGFloat = speedBoostTimer > 0 ? 1.28 : 1.0
-        let moveSpeed = size.width * (18 * kFrameRate / 667) * speedMultiplier
+        let moveSpeed = (scene.size.width / 5.0) * (18 * kFrameRate / 667) * speedMultiplier
 
         if knockbackTimer > 0 {
             knockbackTimer = max(0, knockbackTimer - dt)
@@ -284,7 +282,6 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
                 attack()
                 currentState = .fire
             } else if wantsToMove && !fire {
-                shouldExitMoveAndAttack = true
                 move()
                 currentState = .walking
             } else if !wantsToMove && !fire {
@@ -300,6 +297,8 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             } else if !wantsToMove && fire {
                 attack()
                 currentState = .fire
+            } else if wantsToMove && !fire && action(forKey: Self.actionWalkKey) == nil {
+                move()
             } else if !wantsToMove && !fire {
                 removeAction(forKey: Self.actionWalkKey)
                 updateState()
@@ -329,7 +328,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
     /// Runs the walking animation (`stormSix_walkP_1..8` for pistol or `stormSix_walkR_1..7` for rifle).
     func move() {
-        if shouldExitMoveAndAttack || action(forKey: Self.actionWalkKey) != nil {
+        if action(forKey: Self.actionWalkKey) != nil {
             return
         }
         removeMovementActions()
@@ -361,7 +360,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         bullet.physicsBody?.collisionBitMask = 0
         bullet.physicsBody?.contactTestBitMask = contactMask
 
-        let rawPoint = CGPoint(x: position.x + (xScale * size.width * 0.35), y: position.y)
+        let rawPoint = CGPoint(x: position.x + (xScale * size.width * 0.35), y: position.y - size.height * 0.06)
         let shootPoint = parentNode.convert(rawPoint, to: grandParent)
 
         if hasRifle {
@@ -406,16 +405,9 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             return
         }
         removeMovementActions()
-        shouldExitMoveAndAttack = false
 
         let bulletAction = SKAction.run { [weak self] in
-            guard let self else { return }
-            self.spawnBullet()
-            if self.shouldExitMoveAndAttack {
-                self.removeAction(forKey: Self.actionWalkAndFireKey)
-                self.shouldExitMoveAndAttack = false
-                self.updateState()
-            }
+            self?.spawnBullet()
         }
 
         let frameTime: TimeInterval = hasRifle ? 0.065 : 0.095
@@ -457,7 +449,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             physicsBody?.velocity = CGVector(dx: v.dx, dy: 0)
         }
         let jumpScale: CGFloat = jumpBoostTimer > 0 ? 1.18 : 1.0
-        let impulse = CGVector(dx: 0, dy: (scene.size.height / 1.22) * jumpScale)
+        let impulse = CGVector(dx: 0, dy: (scene.size.height / 1.12) * jumpScale)
 
         let startJump = (1...2).map { SKTexture(imageNamed: "stormSix_jumpingP_\($0)") }
         let midJump = [SKTexture(imageNamed: "stormSix_jumpingP_3")]

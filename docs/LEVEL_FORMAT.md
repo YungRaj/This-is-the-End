@@ -147,7 +147,14 @@ Places a neon-green boost spring at `(col, row)` that launches Storm Six upward 
 ```text
 BOSS <col> <row>
 ```
-Spawns **The Villain (`bossV`)** at `(col, row)` with 10 HP, jump capability, missile attacks, and a `+1000` score reward.
+Spawns **Villain V (`bossV`)** at `(col, row)` with world-scaled HP (`+30%` per world), a `+1000` score reward, enraged Phase 2 at 50% HP (and **Final Form** at 25% HP in World 7), and a world-specific attack rotation:
+- **World 1:** Missile salvos
+- **World 2:** Salvos + ground-pound leap with left/right shockwaves
+- **World 3:** Salvos + angled spread shots
+- **World 4:** Spread shots + minion summons + salvos
+- **World 5:** Shockwave leaps + spread shots + salvos
+- **World 6:** High-speed dash charges + spread shots + minion summons
+- **World 7 (Final Showdown):** Full rotation of all five moves (`salvo`, `leap`, `spread`, `dash`, `summon`)
 
 ### 12. Enemy Spawn (`E`)
 ```text
@@ -169,8 +176,18 @@ World-themed enemies (place each only in its own world so the cast matches the s
 | 2 — Frozen Peaks | `iceCrawler` | Slow icicle-shelled crawler that charges when close. **Spiked: stomping it hurts the player**, so it must be shot. 3 HP. |
 | 3 — Desert | `desertVulture` | Same dive-bomb pattern as the drone, but faster and tougher (2 HP). |
 | 3 — Desert | `sandWorm` | Hides as an intangible sand mound (can't be hit or touched). When the player is within ~2 tiles it rumbles, erupts (damaging and shootable) for ~1.3 s, then burrows again. 3 HP. |
+| 3 — Desert | `angrySun` | High-altitude desert sky-stalker (inspired by Mario's Angry Sun). Tracks overhead, spins/flashes as a telegraph, then sweeps down in a fiery parabolic U-arc. **Spiked: cannot be stomped** — dodge or shoot it down. 3 HP. |
+| 4 — Forest Outpost | `camoSniper` | Stationary sniper behind sandbags with long range (8.5 tiles) and fast, high-damage shots. 2 HP. |
+| 4 — Forest Outpost | `giantHornet` | Fast mutant hornet that buzzes overhead and dive-bombs stinger-first. 2 HP. |
+| 5 — Mars Colony | `magmaCrawler` | Molten, magma-spiked crawler that charges fast. **Spiked: stomping it hurts the player**, so it must be shot. 4 HP. |
+| 5 — Mars Colony | `miningMech` | Heavy drill-armed walker that fires missiles and resists knockback. Armored (5 HP; stomps deal 1 damage). |
+| 6 — Orbital Station | `cyborgTrooper` | Armored trooper that patrols, chases, and fires 2-shot plasma bursts. 3 HP. |
+| 6 — Orbital Station | `sentinelOrb` | Floating security orb that charges its laser eye and dive-rams the player. 2 HP. |
+| 7 — The Moon | `lunarHopper` | Lanky moon alien that bounds in huge low-gravity arcs. 2 HP. |
+| 7 — The Moon | `craterWorm` | Armored lunar burrower that erupts out of moon dust. Armored (4 HP). |
+| 7 — The Moon | `angryMoon` | High-altitude lunar crescent stalker (inspired by Super Mario World's Moon). Tracks overhead, charges with cyan starlight, then sweeps down in a blistering parabolic U-arc. **Spiked: cannot be stomped**. 3 HP. |
 
-Enemy sprites are sized from their art's true aspect ratio (`EnemySpec.heightScreenFraction` sets the height), so artwork is never squashed or stretched. Flyers use their `E` row as a takeoff marker, so the row still needs a solid floor beneath it.
+Enemy sprites are sized from their art's true aspect ratio (`EnemySpec.heightScreenFraction` sets the height), so artwork is never squashed or stretched. Flyers use their `E` row as a takeoff marker, so the row still needs a solid floor beneath it. World 7 automatically runs at `0.72×` lunar gravity.
 
 ---
 

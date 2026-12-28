@@ -1,0 +1,64 @@
+# World 6, Level 2 — REACTOR RING (7 Screens / 112 Tiles)
+HEADER 6 2 7 18 background6 platform6
+T REACTOR RING
+SPAWN 1 2
+GOAL 107 2
+
+# === ACT 1: Outer ring ===
+P 0 0 9
+B 4 6 mystery 1
+E 6 1 sentinelOrb
+C 9 3 1
+P 10 0 6
+E 13 1 cyborgTrooper
+J 15 1
+
+# === ACT 2: Gantry (row 7) vs. coolant corridor (row 0) ===
+P 18 7 12
+C 19 9 3
+B 22 13 mystery 2
+E 24 8 cyborgTrooper
+E 27 8 sentinelOrb
+P 17 0 7
+H 20 1 1
+C 24 3 1
+P 25 0 11
+B 27 1 metal 1
+E 30 1 cyborgTrooper
+E 32 1 sentinelOrb
+
+# === ACT 3: Reactor shaft shuttles & lift ===
+M 37 0 2 3 0 3.0
+C 38 3 3
+P 44 0 2
+M 47 0 2 3 0 2.8
+C 48 3 3
+P 54 0 2
+M 57 1 2 0 6 3.2
+C 57 8 2
+
+# === ACT 4: Checkpoint under the control gantry ===
+P 60 7 10
+E 63 8 cyborgTrooper
+B 65 13 coins 3
+E 67 8 sentinelOrb
+P 60 0 16
+CHECKPOINT 62 1
+H 66 1 2
+E 70 1 cyborgTrooper
+J 73 1
+
+# === ACT 5: Core access ===
+C 76 3 1
+P 77 0 12
+P 80 7 7
+E 83 8 cyborgTrooper
+E 79 1 sentinelOrb
+H 84 1 1
+F 89 0 3
+P 92 0 2
+M 95 0 2 3 0 3.0
+C 96 3 3
+P 102 0 10
+E 104 1 cyborgTrooper
+E 106 1 sentinelOrb

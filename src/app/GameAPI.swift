@@ -94,21 +94,22 @@ func disablePhysicsSafely(on node: SKNode) {
 ///
 /// Beveling the bottom corners prevents Box2D "ghost vertex" snagging when dynamic characters
 /// slide across adjacent static tiles, blocks, or moving-platform edges.
-func makeChamferedPhysicsBody(size: CGSize) -> SKPhysicsBody {
+func makeChamferedPhysicsBody(size: CGSize, center: CGPoint = .zero) -> SKPhysicsBody {
     let hw = size.width * 0.5
     let hh = size.height * 0.5
     let cx = min(hw * 0.25, hh * 0.15)
     let cy = min(hh * 0.12, hw * 0.25)
+    let ox = center.x, oy = center.y
 
     let path = CGMutablePath()
-    path.move(to: CGPoint(x: -hw + cx, y: -hh))
-    path.addLine(to: CGPoint(x: hw - cx, y: -hh))
-    path.addLine(to: CGPoint(x: hw, y: -hh + cy))
-    path.addLine(to: CGPoint(x: hw, y: hh - cy))
-    path.addLine(to: CGPoint(x: hw - cx, y: hh))
-    path.addLine(to: CGPoint(x: -hw + cx, y: hh))
-    path.addLine(to: CGPoint(x: -hw, y: hh - cy))
-    path.addLine(to: CGPoint(x: -hw, y: -hh + cy))
+    path.move(to: CGPoint(x: ox - hw + cx, y: oy - hh))
+    path.addLine(to: CGPoint(x: ox + hw - cx, y: oy - hh))
+    path.addLine(to: CGPoint(x: ox + hw, y: oy - hh + cy))
+    path.addLine(to: CGPoint(x: ox + hw, y: oy + hh - cy))
+    path.addLine(to: CGPoint(x: ox + hw - cx, y: oy + hh))
+    path.addLine(to: CGPoint(x: ox - hw + cx, y: oy + hh))
+    path.addLine(to: CGPoint(x: ox - hw, y: oy + hh - cy))
+    path.addLine(to: CGPoint(x: ox - hw, y: oy - hh + cy))
     path.closeSubpath()
 
     return SKPhysicsBody(polygonFrom: path)

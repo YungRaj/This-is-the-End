@@ -167,7 +167,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         let levelNum = Int(state?.levels ?? 1)
         let loaded = GameLevel.load(world: worldNum, level: levelNum)
         levelData = loaded
-        SoundEngine.shared.isMuted = !PlayerSettings.shared.soundEnabled
+        // Autopilot playtest runs are silent unless explicitly asked for sound (`--demo-sound`).
+        let args = ProcessInfo.processInfo.arguments
+        let silentDemo = args.contains("--record-demo") && !args.contains("--demo-sound")
+        SoundEngine.shared.isMuted = !PlayerSettings.shared.soundEnabled || silentDemo
 
         tileSize = CGSize(width: size.width / 6, height: size.height / 16)
         gridOrigin = CGPoint(x: size.width / 12, y: -size.height / 8 - tileSize.height)
@@ -175,11 +178,11 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
         // 1. SNES-style 3-panel background ring buffer (O(1) nodes regardless of level length).
         backgroundColor = UIColor(red: 0.05, green: 0.06, blue: 0.13, alpha: 1.0)
-        let bgTextures = [
-            SKTexture(imageNamed: "\(loaded.backgroundSet)-1.png"),
-            SKTexture(imageNamed: "\(loaded.backgroundSet)-2.png"),
-            SKTexture(imageNamed: "\(loaded.backgroundSet)-3.png"),
-        ]
+        // 3-panel sets use "<set>-1/2/3.png"; single-image sets (e.g. background6/7) repeat "<set>.png".
+        let hasPanels = Bundle.main.path(forResource: "\(loaded.backgroundSet)-1", ofType: "png") != nil
+        let bgTextures = (1...3).map { i -> SKTexture in
+            SKTexture(imageNamed: hasPanels ? "\(loaded.backgroundSet)-\(i).png" : "\(loaded.backgroundSet).png")
+        }
         backgroundRing = []
         let bgPanelSize = CGSize(width: size.width, height: size.height * 1.15)
         for i in 0..<3 {
@@ -206,20 +209,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         // Render tiles visually + architectural foundations/girders and attach ONE merged static
         // SKPhysicsBody per contiguous span so Box2D has zero internal vertical seams ("ghost vertices").
         let platformTex = SKTexture(imageNamed: loaded.platformTile)
-        let foundationColor: SKColor = {
-            switch loaded.world {
-            case 2: return SKColor(red: 0.22, green: 0.13, blue: 0.08, alpha: 0.92)
-            case 3: return SKColor(red: 0.08, green: 0.14, blue: 0.22, alpha: 0.92)
-            default: return SKColor(red: 0.09, green: 0.09, blue: 0.15, alpha: 0.92)
-            }
-        }()
-        let girderColor: SKColor = {
-            switch loaded.world {
-            case 2: return SKColor(red: 0.30, green: 0.19, blue: 0.12, alpha: 0.85)
-            case 3: return SKColor(red: 0.18, green: 0.28, blue: 0.38, alpha: 0.85)
-            default: return SKColor(red: 0.16, green: 0.18, blue: 0.26, alpha: 0.85)
-            }
-        }()
+        let theme = WorldTheme.forWorld(loaded.world)
+        let foundationColor = theme.foundation
+        let girderColor = theme.girder
 
         for span in loaded.platforms {
             for offset in 0..<span.length {
@@ -502,11 +494,17 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             state: state
         )
 
-        physicsWorld.gravity = CGVector(dx: 0, dy: -size.height / 187.5)
+        // World 7 (the Moon) has low gravity: higher, floatier jumps for everyone.
+        let gravityScale: CGFloat = (levelData?.world ?? 1) >= 7 ? 0.72 : 1.0
+        physicsWorld.gravity = CGVector(dx: 0, dy: -size.height / 187.5 * gravityScale)
 
-        // 7. Spawn Storm Six cleanly on top of his starting platform.
+        // 7. Spawn Storm Six cleanly on top of his starting platform, sized to his texture's true
+        // aspect ratio so he is never squashed or stretched horizontally.
         let sceneSize = frame.size
-        player.size = CGSize(width: sceneSize.width / 5.0, height: sceneSize.height / 4.6)
+        let playerHeight = sceneSize.height / 3.6
+        let playerTexSize = player.texture?.size() ?? CGSize(width: 1, height: 1)
+        let playerAspect = playerTexSize.height > 0 ? playerTexSize.width / playerTexSize.height : 1.0
+        player.size = CGSize(width: playerHeight * playerAspect, height: playerHeight)
         let spawnCenter = tileCenter(col: loaded.playerSpawn.col, row: loaded.playerSpawn.row)
         let playerFloorY = gridOrigin.y + tileSize.height
         let initialSpawn = CGPoint(x: spawnCenter.x, y: playerFloorY + player.size.height * 0.52)
@@ -541,8 +539,13 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         if let scorePanel { addChild(scorePanel) }
         if let coinsPanel { addChild(coinsPanel) }
 
+        // Keep hitbox anchored to the original battle-tested dimensions (flush with Storm Six's boots)
+        // so headroom under balconies and ferry/gap physics stay identical regardless of visual sprite size.
+        let bodyHeight = (sceneSize.height / 4.6) * 0.88
+        let bodyCenterY = -(player.size.height - bodyHeight) * 0.5
         let playerBody = makeChamferedPhysicsBody(
-            size: CGSize(width: player.size.width * 0.32, height: player.size.height * 0.88)
+            size: CGSize(width: (sceneSize.width / 5.0) * 0.32, height: bodyHeight),
+            center: CGPoint(x: 0, y: bodyCenterY)
         )
         let solidMask = PhysicsCategory.platform | PhysicsCategory.level | PhysicsCategory.block | PhysicsCategory.enemy | PhysicsCategory.fallingBridge
         playerBody.categoryBitMask = PhysicsCategory.player
@@ -674,11 +677,11 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
     /// Storm Six's horizontal run speed in points/s (mirrors ``Player/action()``).
     private var demoRunSpeed: CGFloat {
-        player.size.width * (18 * kFrameRate / 667) * (player.speedBoostTimer > 0 ? 1.28 : 1.0)
+        (size.width / 5.0) * (18 * kFrameRate / 667) * (player.speedBoostTimer > 0 ? 1.28 : 1.0)
     }
 
-    private var demoFeetY: CGFloat { player.position.y - player.size.height * 0.44 }
-    private var demoBodyHalfW: CGFloat { player.size.width * 0.16 }
+    private var demoFeetY: CGFloat { player.position.y - player.size.height * 0.5 }
+    private var demoBodyHalfW: CGFloat { (size.width / 5.0) * 0.16 }
 
     /// Left/right/top of a target `tau` seconds from now (exact for moving platforms thanks to the
     /// deterministic cosine motion curve).
@@ -703,7 +706,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         let step: CGFloat = 1.0 / 60.0
         var t = step
         var cleared = false
-        while t <= 3.0 {
+        while t <= 6.0 {
             let feet = feet0 + vy0 * t - 0.5 * g * t * t
             let vy = vy0 - g * t
             let r = demoRect(target, after: t)
@@ -731,13 +734,18 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         }
     }
 
-    /// Static ledges whose left edge lies in columns `(fromCol, fromCol + 6]`, one per row.
+    /// Static ledges whose left edge lies in columns `(fromCol, fromCol + 6]`, one per row,
+    /// splitting around floor hazards so the autopilot never aims to land directly on a spike.
     private func demoGroundZones(afterCol fromCol: Int, grid: TileGrid) -> [DemoTarget] {
+        let hazards = levelData?.hazards ?? []
+        func hasHazard(col: Int, row: Int) -> Bool {
+            hazards.contains { $0.col == col && $0.row == row }
+        }
         var zones: [DemoTarget] = []
         for r in 0..<grid.height {
-            for c in (fromCol + 1)...(fromCol + 6) where grid.isSolid(col: c, row: r) && !grid.isSolid(col: c, row: r + 1) {
+            for c in (fromCol + 1)...(fromCol + 6) where grid.isSolid(col: c, row: r) && !grid.isSolid(col: c, row: r + 1) && !hasHazard(col: c, row: r + 1) {
                 var e = c
-                while e < c + 40 && grid.isSolid(col: e + 1, row: r) && !grid.isSolid(col: e + 1, row: r + 1) { e += 1 }
+                while e < c + 40 && grid.isSolid(col: e + 1, row: r) && !grid.isSolid(col: e + 1, row: r + 1) && !hasHazard(col: e + 1, row: r + 1) { e += 1 }
                 zones.append(.ground(
                     top: gridOrigin.y + CGFloat(r + 1) * tileSize.height,
                     left: gridOrigin.x + CGFloat(c) * tileSize.width,
@@ -811,9 +819,32 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         // A jump pad (or stomp bounce) launched us harder than our own jump: the old plan is void.
         if demoTarget != nil && !player.isStanding && demoFramesSinceJump > 6 && vy > launchVy * 1.15 { demoTarget = nil }
 
+        // Knocked into the air without a plan over or descending toward an open pit (enemy hit,
+        // crumbling floor, bounce): pick a safe landing spot (never hijacking a jump-pad launch,
+        // which should fly forward onto the elevated rampart instead of steering back onto the pad).
+        let overPit = !(0...max(0, floorRow)).contains { grid.isSolid(col: col, row: $0) }
+        let descendingIntoPit = vy < 0 && !(0...max(0, floorRow)).contains { grid.isSolid(col: col + 1, row: $0) }
+        if demoTarget == nil && !player.isStanding && player.jumpPadGraceTimer <= 0 && demoFramesSinceJump > 6 && vy < launchVy * 1.15 && (overPit || descendingIntoPit) {
+            var options: [DemoTarget] = demoGroundZones(afterCol: col - 1, grid: grid)
+            options += movingPlatformTrackers.indices.map { DemoTarget.moving($0) }
+            var bestLanding: (DemoTarget, DemoLanding)?
+            for option in options {
+                guard let landing = demoSolveLanding(x0: player.position.x, feet0: demoFeetY, vy0: vy, target: option) else { continue }
+                if bestLanding == nil || landing.aimX > bestLanding!.1.aimX { bestLanding = (option, landing) }
+            }
+            if let bestLanding { demoTarget = bestLanding.0 }
+        }
+
         if let target = demoTarget, !player.isStanding {
             // Airborne: re-solve from the live state and steer toward the predicted touchdown.
-            fireButton.isSelected = false
+            // Keep firing if a live enemy is right in front of the landing zone on a static ledge.
+            if case .ground = target {
+                fireButton.isSelected = activeEnemies.contains { e in
+                    e.state != .dead && e.position.x > player.position.x && e.position.x - player.position.x < tw * 4.5 && abs(e.position.y - player.position.y) < th * 4.0
+                }
+            } else {
+                fireButton.isSelected = false
+            }
             if let landing = demoSolveLanding(x0: player.position.x, feet0: demoFeetY, vy0: vy, target: target) {
                 demoSteer(toward: landing.aimX)
             } else {
@@ -825,15 +856,6 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
         let frontCol = Int(floor((player.position.x + demoBodyHalfW + tw * 0.3 - ox) / tw))
         let gapAhead = support != nil || !grid.isSolid(col: frontCol, row: floorRow) || !grid.isSolid(col: col + 1, row: floorRow)
-        let movingNearby = movingPlatformTrackers.indices.contains { i in
-            let n = movingPlatformTrackers[i].node
-            let tr = movingPlatformTrackers[i]
-            let reachRight = max(tr.origin.x, tr.origin.x + tr.travel.dx) + n.size.width * 0.5
-            let reachLeft = min(tr.origin.x, tr.origin.x + tr.travel.dx) - n.size.width * 0.5
-            let yLo = min(tr.origin.y, tr.origin.y + tr.travel.dy) - th * 6
-            let yHi = max(tr.origin.y, tr.origin.y + tr.travel.dy) + th * 6
-            return i != support && reachRight > player.position.x + tw * 0.5 && reachLeft < player.position.x + tw * 7 && player.position.y > yLo && player.position.y < yHi
-        }
 
         let padUnderfoot = levelData.jumpPads.contains { $0.row == feetRow && $0.col >= col - 1 && $0.col <= col + 1 }
         if player.isStanding && gapAhead && !padUnderfoot {
@@ -904,6 +926,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
         let jumpPadAhead = levelData.jumpPads.contains { j in j.row == feetRow && j.col >= col && j.col <= col + 1 }
         let spikeAhead = levelData.hazards.contains { h in h.row == feetRow && h.col >= col && h.col <= col + 1 }
+        let closeEnemyAhead = activeEnemies.contains { e in
+            e.state != .dead && e.position.x > player.position.x && e.position.x - player.position.x < tw * 1.45 && abs(e.position.y - player.position.y) < th * 3.5
+        }
         let solidBlockAhead = levelData.blocks.contains { b in
             (b.type == .metal || b.type == .wood) && b.row >= floorRow && b.row <= feetRow + 2 && b.col >= col && b.col <= col + 2
         }
@@ -927,7 +952,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
         leftButton.isSelected = false
         rightButton.isSelected = true
-        if player.isStanding && (spikeAhead || solidBlockAhead || (staticGap && !lowerFloorBelowGap && colFrac >= 0.30) || mysteryAbove || forceUnstickJump) {
+        if player.isStanding && (spikeAhead || closeEnemyAhead || solidBlockAhead || (staticGap && !lowerFloorBelowGap && colFrac >= 0.30) || mysteryAbove || forceUnstickJump) {
             pressJump()
         }
     }
@@ -977,7 +1002,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             bossBarFill = fill
         }
 
-        let ratio = max(0, min(1, CGFloat(boss.health) / CGFloat(max(1, boss.spec.maxHealth))))
+        let ratio = max(0, min(1, CGFloat(boss.health) / CGFloat(max(1, boss.maxHP))))
         bossBarFill?.size.width = bossBarMaxWidth * ratio
         bossBarFill?.color = ratio > 0.5 ? .orange : .red
     }
@@ -1063,6 +1088,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             let enemySize = CGSize(width: enemyHeight * aspect, height: enemyHeight)
 
             let enemy = Enemy(kind: entry.kind, size: enemySize)
+            if entry.kind == .bossV {
+                enemy.configureBoss(world: levelData.world)
+            }
             let floorTopY = gridOrigin.y + CGFloat(entry.row) * tileSize.height
             enemy.position = CGPoint(x: spawnPos.x, y: floorTopY + enemySize.height * 0.45)
             level.addChild(enemy)
@@ -1080,6 +1108,34 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
     }
 
     /// Registers and adds an enemy projectile to the scene so it is cleaned up if it leaves viewport bounds.
+    /// Spawns a boss-summoned minion standing on the ground near `x` (capped at 4 live minions).
+    func spawnMinion(kind: EnemyKind, nearX x: CGFloat) {
+        guard let levelData else { return }
+        let liveMinions = activeEnemies.filter { $0.isMinion && $0.state != .dead }.count
+        guard liveMinions < 4 else { return }
+        let col = Int(floor((x - gridOrigin.x) / tileSize.width))
+        // Find the floor under that column.
+        var floorRow = -1
+        for r in stride(from: levelData.grid.height - 1, through: 0, by: -1) where levelData.grid.isSolid(col: col, row: r) {
+            floorRow = r
+            break
+        }
+        guard floorRow >= 0 else { return }
+        let spec = EnemySpec.spec(for: kind)
+        let tex = SKTexture(imageNamed: spec.standTexture)
+        let aspect = tex.size().height > 0 ? tex.size().width / tex.size().height : 1
+        let h = size.height * spec.heightScreenFraction
+        let minion = Enemy(kind: kind, size: CGSize(width: h * aspect, height: h))
+        minion.isMinion = true
+        let floorTopY = gridOrigin.y + CGFloat(floorRow + 1) * tileSize.height
+        minion.position = CGPoint(x: gridOrigin.x + (CGFloat(col) + 0.5) * tileSize.width, y: floorTopY + h * 0.45)
+        minion.alpha = 0
+        minion.run(SKAction.fadeIn(withDuration: 0.25))
+        level.addChild(minion)
+        activeEnemies.append(minion)
+        ParticleFX.spawnExplosionSparks(in: level, at: minion.position, isBoss: false)
+    }
+
     func registerEnemyBullet(_ bullet: Bullet) {
         activeEnemyBullets.append(bullet)
         addChild(bullet)
@@ -1350,7 +1406,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
                     // Icicle/spike-backed enemies can't be stomped: ouch!
                     player.takeDamage(enemy.attackPower, fromX: enemy.position.x)
                     shakeCamera(intensity: 6)
-                } else if enemy.spec.kind == .bossV || enemy.spec.maxHealth >= 4 {
+                } else if enemy.spec.kind == .bossV || enemy.maxHP >= 4 {
                     // Bosses and armored enemies only take damage from a stomp.
                     SoundEngine.shared.play(.stomp)
                     if enemy.takeDamage(enemy.spec.kind == .bossV ? 2 : 1, fromX: player.position.x) {
@@ -1393,13 +1449,11 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             }
             bullet.delegate?.removeBullet(bullet)
         } else if let playerNode, let blockNode {
-            let centerOfPlayer = playerNode.position.x
-            let bottomOfPlayer = playerNode.position.y
-            let bottomOfBlock = blockNode.position.y - blockNode.frame.size.height / 2
-            let leftOfBlock = blockNode.position.x - blockNode.frame.size.width / 2
-            let rightOfBlock = blockNode.position.x + blockNode.frame.size.width / 2
+            let bottomOfBlock = blockNode.position.y - blockNode.frame.size.height * 0.5
+            let blockHalfW = blockNode.frame.size.width * 0.5
+            let horizontalOverlap = abs(playerNode.position.x - blockNode.position.x) <= blockHalfW + demoBodyHalfW * 0.85
 
-            if centerOfPlayer >= leftOfBlock && centerOfPlayer <= rightOfBlock && bottomOfPlayer < bottomOfBlock {
+            if horizontalOverlap && playerNode.position.y < bottomOfBlock {
                 if let block = blockNode as? Block {
                     block.activateBlock()
                 }

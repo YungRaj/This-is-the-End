@@ -1,0 +1,61 @@
+# World 6, Level 3 — CORE COMMAND (8 Screens / 128 Tiles)
+HEADER 6 3 8 18 background6 platform6
+T CORE COMMAND
+SPAWN 1 2
+GOAL 122 2
+
+# === ACT 1: Security checkpoint ===
+P 0 0 12
+B 4 6 mystery 1
+E 7 1 cyborgTrooper
+E 10 1 sentinelOrb
+M 13 0 2 3 0 3.0
+C 14 3 3
+P 20 0 10
+H 23 1 1
+E 26 1 cyborgTrooper
+J 29 1
+
+# === ACT 2: Command gantry (row 7 over row 0) ===
+P 32 7 10
+E 35 8 sentinelOrb
+B 37 13 mystery 2
+E 39 8 cyborgTrooper
+P 31 0 11
+E 34 1 cyborgTrooper
+H 38 1 1
+F 42 0 2
+P 44 0 2
+M 47 0 2 3 0 3.0
+C 48 3 3
+
+# === ACT 3: Checkpoint & reactor lift ===
+P 54 0 14
+CHECKPOINT 56 1
+B 59 6 mystery 2
+E 62 1 sentinelOrb
+E 65 1 cyborgTrooper
+M 69 1 2 0 6 3.2
+P 72 7 9
+E 76 8 cyborgTrooper
+P 72 0 12
+H 75 1 2
+E 79 1 sentinelOrb
+F 84 0 2
+P 86 0 2
+M 89 0 2 3 0 3.0
+C 90 3 3
+
+# === ACT 4: Villain V on the command bridge ===
+P 96 0 32
+P 101 7 6
+P 112 7 6
+J 99 1
+J 110 1
+B 103 13 mystery 1
+B 114 13 coins 2
+C 103 9 2
+C 114 9 2
+E 103 8 cyborgTrooper
+E 114 8 sentinelOrb
+BOSS 108 1

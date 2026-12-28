@@ -1,6 +1,6 @@
-# World 2, Level 2 — MESA GAUNTLET (7 Screens / 112 Tiles)
+# World 2, Level 2 — GLACIER GAUNTLET (7 Screens / 112 Tiles)
 HEADER 2 2 7 18 background2 platform2
-T MESA GAUNTLET
+T GLACIER GAUNTLET
 SPAWN 1 2
 GOAL 107 4
 
@@ -52,7 +52,7 @@ B 93 15 mystery 1
 H 92 3 2
 E 92 10 alienA
 E 95 3 missileBot
-J 98 3
+J 88 3
 C 99 10 3
 E 102 3 taserBot
 H 104 3 1
@@ -61,5 +61,5 @@ E 106 3 alienA
 # === World-themed enemies: Frozen Peaks wildlife ===
 E 32 4 iceCrawler
 E 44 3 frostYeti
-E 86 3 iceCrawler
+E 97 3 iceCrawler
 E 100 3 frostYeti

@@ -1,6 +1,6 @@
-# World 3, Level 3 — COMMAND DECK (8 Screens / 128 Tiles)
+# World 3, Level 3 — SANDSTORM KEEP (8 Screens / 128 Tiles)
 HEADER 3 3 8 18 background3 platform3
-T COMMAND DECK
+T SANDSTORM KEEP
 SPAWN 1 2
 GOAL 122 2
 
@@ -73,3 +73,7 @@ E 31 1 sandWorm
 E 60 1 desertVulture
 E 72 1 sandWorm
 E 104 1 desertVulture
+
+# === Celestial sky-stalker ===
+E 28 1 angrySun
+E 75 1 angrySun

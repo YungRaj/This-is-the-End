@@ -1,0 +1,60 @@
+# World 5, Level 1 — RED DUST QUARRY (7 Screens / 112 Tiles)
+HEADER 5 1 7 18 background5 platform5
+T RED DUST QUARRY
+SPAWN 1 2
+GOAL 107 2
+
+# === ACT 1: Quarry floor ===
+P 0 0 10
+C 3 2 3
+B 5 6 mystery 1
+E 8 1 magmaCrawler
+C 10 3 1
+P 11 0 6
+H 13 1 1
+E 15 1 taserBot
+C 17 3 1
+P 18 0 9
+H 20 1 1
+B 22 1 wood 1
+E 24 1 miningMech
+
+# === ACT 2: Mine-cart ferries over the lava pit ===
+M 28 0 2 3 0 3.0
+C 29 3 3
+P 35 0 2
+M 38 0 2 3 0 3.0
+C 39 3 3
+
+# === ACT 3: Checkpoint & crumbling ore bridges ===
+P 45 0 12
+CHECKPOINT 47 1
+B 50 6 mystery 1
+E 52 1 magmaCrawler
+E 55 1 miningMech
+F 57 0 3
+P 60 0 2
+F 62 0 3
+P 65 0 14
+P 69 7 7
+E 72 8 miningMech
+B 71 13 coins 2
+E 67 1 magmaCrawler
+H 72 1 1
+E 76 1 taserBot
+
+# === ACT 4: Refinery lift & lava-vent finale ===
+M 80 1 2 0 6 3.2
+C 80 8 2
+P 83 7 8
+E 87 8 magmaCrawler
+F 91 7 3
+P 83 0 12
+H 86 1 1
+E 89 1 miningMech
+P 96 1 2
+C 96 4 2
+P 99 0 13
+E 101 1 magmaCrawler
+E 104 1 miningMech
+C 106 3 2

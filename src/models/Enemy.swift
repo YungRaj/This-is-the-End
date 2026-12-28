@@ -48,6 +48,8 @@ enum EnemyBehavior {
     case hopper
     /// Hides underground (intangible), then erupts when the player is close (sandWorm).
     case burrower
+    /// High-altitude sky-stalker that tracks overhead and swoops in a Mario-style U-arc (angrySun, angryMoon).
+    case celestial
 }
 
 /// Static data-driven specification for an ``EnemyKind``, modeled after SNES sprite behavior tables.
@@ -81,6 +83,10 @@ struct EnemySpec {
     var isSpiked: Bool = false
     /// Projectiles fired per attack (sentry turret bursts).
     var burstCount: Int = 1
+    /// Physics body width as a fraction of the sprite width (narrow for leggy, wide-canvas art).
+    var bodyWidthFraction: CGFloat = 0.65
+    /// Hop strength multiplier for hoppers (low-gravity moon leaps are bigger).
+    var hopPower: CGFloat = 1.0
 
     /// Returns the static table entry for `kind`.
     static func spec(for kind: EnemyKind) -> EnemySpec {
@@ -281,6 +287,159 @@ struct EnemySpec {
                 projectileTexture: "taserBot_projectile", projectileSpeed: 0,
                 behavior: .burrower, heightScreenFraction: 1.0 / 3.8
             )
+        case .camoSniper:
+            return EnemySpec(
+                kind: .camoSniper, enemyType: .cyborg,
+                maxHealth: 2, attackPower: 25, scoreValue: 225,
+                moveSpeedTilesPerSec: 0, chaseSpeedMultiplier: 0,
+                aggroRangeTiles: 8.5, preferredRangeTiles: 99,
+                telegraphDuration: 0.75, attackCooldown: 3.0,
+                knockbackResistance: 1.0, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "camoSniper_idle.png",
+                walkTextures: ["camoSniper_idle.png"],
+                walkFireTextures: ["camoSniper_idle.png"],
+                fireTextures: ["camoSniper_idle.png", "camoSniper_fire.png"],
+                projectileTexture: "sentryTurret_bolt", projectileSpeed: 540,
+                behavior: .turret, heightScreenFraction: 1.0 / 5.4
+            )
+        case .giantHornet:
+            return EnemySpec(
+                kind: .giantHornet, enemyType: .alien,
+                maxHealth: 2, attackPower: 20, scoreValue: 175,
+                moveSpeedTilesPerSec: 1.7, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 4.0, preferredRangeTiles: 0,
+                telegraphDuration: 0.3, attackCooldown: 1.6,
+                knockbackResistance: 0.3, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "giantHornet_1.png",
+                walkTextures: ["giantHornet_1.png", "giantHornet_2.png"],
+                walkFireTextures: ["giantHornet_dive.png"],
+                fireTextures: ["giantHornet_dive.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .flyer, heightScreenFraction: 1.0 / 5.0
+            )
+        case .magmaCrawler:
+            return EnemySpec(
+                kind: .magmaCrawler, enemyType: .alien,
+                maxHealth: 4, attackPower: 25, scoreValue: 250,
+                moveSpeedTilesPerSec: 0.9, chaseSpeedMultiplier: 1.8,
+                aggroRangeTiles: 5.0, preferredRangeTiles: 0,
+                telegraphDuration: 0, attackCooldown: 99,
+                knockbackResistance: 0.9, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "magmaCrawler_1.png",
+                walkTextures: ["magmaCrawler_1.png", "magmaCrawler_2.png"],
+                walkFireTextures: ["magmaCrawler_1.png", "magmaCrawler_2.png"],
+                fireTextures: ["magmaCrawler_1.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .crawler, heightScreenFraction: 1.0 / 6.0, isSpiked: true
+            )
+        case .miningMech:
+            return EnemySpec(
+                kind: .miningMech, enemyType: .robot,
+                maxHealth: 5, attackPower: 30, scoreValue: 350,
+                moveSpeedTilesPerSec: 0.7, chaseSpeedMultiplier: 0.9,
+                aggroRangeTiles: 7.0, preferredRangeTiles: 4.5,
+                telegraphDuration: 0.5, attackCooldown: 2.2,
+                knockbackResistance: 0.95, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "miningMech_stand.png",
+                walkTextures: ["miningMech_walk_1.png", "miningMech_walk_2.png"],
+                walkFireTextures: ["miningMech_walk_1.png", "miningMech_fire.png"],
+                fireTextures: ["miningMech_stand.png", "miningMech_fire.png"],
+                projectileTexture: "missileBot_missile", projectileSpeed: 260,
+                heightScreenFraction: 1.0 / 3.6
+            )
+        case .cyborgTrooper:
+            return EnemySpec(
+                kind: .cyborgTrooper, enemyType: .cyborg,
+                maxHealth: 3, attackPower: 20, scoreValue: 250,
+                moveSpeedTilesPerSec: 1.5, chaseSpeedMultiplier: 1.3,
+                aggroRangeTiles: 6.5, preferredRangeTiles: 3.5,
+                telegraphDuration: 0.3, attackCooldown: 1.4,
+                knockbackResistance: 0.6, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "cyborgTrooper_stand.png",
+                walkTextures: ["cyborgTrooper_walk_1.png", "cyborgTrooper_walk_2.png"],
+                walkFireTextures: ["cyborgTrooper_walk_1.png", "cyborgTrooper_fire.png"],
+                fireTextures: ["cyborgTrooper_stand.png", "cyborgTrooper_fire.png"],
+                projectileTexture: "plasma_bolt", projectileSpeed: 420,
+                heightScreenFraction: 1.0 / 4.2, burstCount: 2, bodyWidthFraction: 0.45
+            )
+        case .sentinelOrb:
+            return EnemySpec(
+                kind: .sentinelOrb, enemyType: .robot,
+                maxHealth: 2, attackPower: 20, scoreValue: 200,
+                moveSpeedTilesPerSec: 1.3, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 4.0, preferredRangeTiles: 0,
+                telegraphDuration: 0.45, attackCooldown: 1.8,
+                knockbackResistance: 0.4, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "sentinelOrb_1.png",
+                walkTextures: ["sentinelOrb_1.png", "sentinelOrb_2.png"],
+                walkFireTextures: ["sentinelOrb_attack.png"],
+                fireTextures: ["sentinelOrb_attack.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .flyer, heightScreenFraction: 1.0 / 5.5
+            )
+        case .lunarHopper:
+            return EnemySpec(
+                kind: .lunarHopper, enemyType: .alien,
+                maxHealth: 2, attackPower: 20, scoreValue: 200,
+                moveSpeedTilesPerSec: 2.2, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 6.5, preferredRangeTiles: 0,
+                telegraphDuration: 0.3, attackCooldown: 0.8,
+                knockbackResistance: 0.4, canJumpGaps: true, artDefaultFacing: -1,
+                standTexture: "lunarHopper_crouch.png",
+                walkTextures: ["lunarHopper_crouch.png"],
+                walkFireTextures: ["lunarHopper_jump.png"],
+                fireTextures: ["lunarHopper_jump.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .hopper, heightScreenFraction: 1.0 / 4.8,
+                bodyWidthFraction: 0.35, hopPower: 1.2
+            )
+        case .craterWorm:
+            return EnemySpec(
+                kind: .craterWorm, enemyType: .alien,
+                maxHealth: 4, attackPower: 30, scoreValue: 300,
+                moveSpeedTilesPerSec: 0, chaseSpeedMultiplier: 0,
+                aggroRangeTiles: 2.4, preferredRangeTiles: 0,
+                telegraphDuration: 0.4, attackCooldown: 1.2,
+                knockbackResistance: 1.0, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "craterWorm_mound.png",
+                walkTextures: ["craterWorm_mound.png"],
+                walkFireTextures: ["craterWorm_erupt.png"],
+                fireTextures: ["craterWorm_erupt.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .burrower, heightScreenFraction: 1.0 / 3.6
+            )
+        case .angrySun:
+            return EnemySpec(
+                kind: .angrySun, enemyType: .alien,
+                maxHealth: 3, attackPower: 25, scoreValue: 300,
+                moveSpeedTilesPerSec: 2.2, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 7.5, preferredRangeTiles: 0,
+                telegraphDuration: 0.55, attackCooldown: 2.6,
+                knockbackResistance: 0.7, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "angrySun_1.png",
+                walkTextures: ["angrySun_1.png", "angrySun_2.png"],
+                walkFireTextures: ["angrySun_swoop.png"],
+                fireTextures: ["angrySun_swoop.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .celestial, heightScreenFraction: 1.0 / 4.4,
+                isSpiked: true, bodyWidthFraction: 0.55
+            )
+        case .angryMoon:
+            return EnemySpec(
+                kind: .angryMoon, enemyType: .alien,
+                maxHealth: 3, attackPower: 25, scoreValue: 350,
+                moveSpeedTilesPerSec: 2.4, chaseSpeedMultiplier: 1.0,
+                aggroRangeTiles: 7.5, preferredRangeTiles: 0,
+                telegraphDuration: 0.5, attackCooldown: 2.4,
+                knockbackResistance: 0.7, canJumpGaps: false, artDefaultFacing: -1,
+                standTexture: "angryMoon_1.png",
+                walkTextures: ["angryMoon_1.png", "angryMoon_2.png"],
+                walkFireTextures: ["angryMoon_swoop.png"],
+                fireTextures: ["angryMoon_swoop.png"],
+                projectileTexture: "taserBot_projectile", projectileSpeed: 0,
+                behavior: .celestial, heightScreenFraction: 1.0 / 4.4,
+                isSpiked: true, bodyWidthFraction: 0.55
+            )
         }
     }
 }
@@ -318,10 +477,32 @@ class Enemy: SKSpriteNode, MovingObject {
     private var homePosition: CGPoint?
     /// Phase clock for the flyer's sine-wave hover.
     private var hoverClock: TimeInterval = 0
+    /// Start/target/progress state for a `.celestial` U-swoop arc.
+    private var swoopStart: CGPoint = .zero
+    private var swoopTarget: CGPoint = .zero
+    private var swoopClock: TimeInterval = 0
+    /// Maximum hit points (scaled up for later-world bosses).
+    private(set) var maxHP: Int32 = 1
+    /// World this Villain V fight belongs to; selects the boss move set and HP scaling.
+    private(set) var bossWorld: Int = 1
+    /// Index into the boss move rotation.
+    private var bossMoveIndex = 0
+    /// Remaining seconds of a boss dash charge.
+    private var dashTimer: TimeInterval = 0
+    /// Seconds since a boss leap started (`nil` when not leaping).
+    private var leapClock: TimeInterval?
+    /// World 7 final form, entered at 25% HP.
+    private var isFinalForm = false
+    /// Last known player x (used to aim leaps).
+    private var lastPlayerX: CGFloat = 0
+    /// Tile size cached from the latest AI update.
+    private var cachedTileSize = CGSize(width: 40, height: 25)
     /// Compact health bar shown above damaged multi-HP enemies.
     private var healthBarBackground: SKSpriteNode?
     private var healthBarFill: SKSpriteNode?
 
+    /// `true` for minions summoned mid-fight by Villain V.
+    var isMinion: Bool = false
     /// Whether this enemy is permitted to patrol/chase horizontally.
     var canMove: Bool = true
     /// Whether this enemy is permitted to fire projectiles.
@@ -338,6 +519,7 @@ class Enemy: SKSpriteNode, MovingObject {
         self.spec = spec
         self.enemyType = spec.enemyType
         self.health = spec.maxHealth
+        self.maxHP = spec.maxHealth
         self.attackPower = spec.attackPower
         self.canJump = spec.canJumpGaps
 
@@ -346,7 +528,7 @@ class Enemy: SKSpriteNode, MovingObject {
         super.init(texture: texture, color: .clear, size: size)
         self.name = kind.rawValue
 
-        let body = makeChamferedPhysicsBody(size: CGSize(width: size.width * 0.65, height: size.height * 0.85))
+        let body = makeChamferedPhysicsBody(size: CGSize(width: size.width * spec.bodyWidthFraction, height: size.height * 0.85))
         body.allowsRotation = false
         body.friction = 0.0
         body.restitution = 0.0
@@ -356,8 +538,8 @@ class Enemy: SKSpriteNode, MovingObject {
         body.contactTestBitMask = PhysicsCategory.player | PhysicsCategory.bullet
         self.physicsBody = body
         switch spec.behavior {
-        case .flyer:
-            // Drones fly freely through terrain; they still touch (and hurt) the player.
+        case .flyer, .celestial:
+            // Flyers and celestial stalkers move freely through terrain; they still touch (and hurt) the player.
             body.affectedByGravity = false
             body.collisionBitMask = 0
             canAttack = false
@@ -371,7 +553,10 @@ class Enemy: SKSpriteNode, MovingObject {
             canAttack = false
             body.mass = 50
             setTangible(false)
-        case .walker, .hopper:
+        case .hopper:
+            // Leapers hurt on contact but never physically fling the player (no body-slam launches).
+            body.collisionBitMask = PhysicsCategory.platform | PhysicsCategory.block
+        case .walker:
             break
         }
         applyFacingScale()
@@ -425,6 +610,12 @@ class Enemy: SKSpriteNode, MovingObject {
         let dx = player.position.x - position.x
         let absDx = abs(dx)
         let dy = abs(player.position.y - position.y)
+        lastPlayerX = player.position.x
+        cachedTileSize = tileSize
+
+        if spec.kind == .bossV && updateBossMovement(dt: dt, grid: grid, tileSize: tileSize, gridOrigin: gridOrigin) {
+            return
+        }
 
         // Sleep when far off-screen (> 1.35 screens away) so off-screen enemies never snipe the player.
         let sleepDistance = tileSize.width * 8.1
@@ -447,6 +638,9 @@ class Enemy: SKSpriteNode, MovingObject {
         case .burrower:
             updateBurrower(dt: dt, player: player, tileSize: tileSize)
             return
+        case .celestial:
+            updateCelestial(dt: dt, player: player, tileSize: tileSize)
+            return
         case .walker, .crawler, .turret:
             break
         }
@@ -468,7 +662,11 @@ class Enemy: SKSpriteNode, MovingObject {
             if stateTimer <= 0 {
                 state = .attack
                 attackTimer = spec.attackCooldown
-                fireProjectile()
+                if spec.kind == .bossV {
+                    performBossMove()
+                } else {
+                    fireProjectile()
+                }
             }
             return
         }
@@ -574,6 +772,156 @@ class Enemy: SKSpriteNode, MovingObject {
         ensureWalkAnimation()
     }
 
+    // MARK: - Villain V boss patterns
+
+    /// Boss attacks. Villain V learns a new trick in every world.
+    enum BossMove {
+        /// Missile salvo (doubles when enraged).
+        case salvo
+        /// Fan of 3 (5 when enraged) angled shots.
+        case spread
+        /// Leaps at the player and sends shockwaves both ways on landing.
+        case leap
+        /// Fast horizontal charge (stops at ledges).
+        case dash
+        /// Calls in two world-themed minions.
+        case summon
+    }
+
+    /// Villain V's move rotation for `world` (World 7 uses everything).
+    static func bossMoves(for world: Int) -> [BossMove] {
+        switch world {
+        case 1: return [.salvo]
+        case 2: return [.salvo, .leap]
+        case 3: return [.salvo, .spread]
+        case 4: return [.spread, .summon, .salvo]
+        case 5: return [.leap, .spread, .salvo]
+        case 6: return [.dash, .spread, .summon]
+        default: return [.salvo, .leap, .spread, .dash, .summon]
+        }
+    }
+
+    /// Minion kind Villain V summons in `world`.
+    static func bossMinion(for world: Int) -> EnemyKind {
+        switch world {
+        case 4: return .giantHornet
+        case 5: return .magmaCrawler
+        case 6: return .sentinelOrb
+        case 7: return .lunarHopper
+        default: return .securityDrone
+        }
+    }
+
+    /// Prepares a Villain V fight for `world`: HP grows 30% per world.
+    func configureBoss(world: Int) {
+        bossWorld = max(1, world)
+        let scale = 1.0 + 0.3 * Double(bossWorld - 1)
+        maxHP = Int32((Double(spec.maxHealth) * scale).rounded())
+        health = maxHP
+    }
+
+    /// Cooldown between boss moves (shorter when enraged / in final form).
+    private var bossCooldown: TimeInterval {
+        spec.attackCooldown * (isFinalForm ? 0.45 : (isEnraged ? 0.7 : 1.0))
+    }
+
+    /// Runs the next move in the boss rotation.
+    private func performBossMove() {
+        let moves = Self.bossMoves(for: bossWorld)
+        let move = moves[bossMoveIndex % moves.count]
+        bossMoveIndex += 1
+        switch move {
+        case .salvo:
+            fireProjectile()
+        case .spread:
+            fireSpread()
+        case .leap:
+            let tile = cachedTileSize
+            let dxToPlayer = lastPlayerX - position.x
+            let vx = max(-tile.width * 4.5, min(tile.width * 4.5, dxToPlayer / 0.9))
+            physicsBody?.velocity = CGVector(dx: vx, dy: tile.height * 16)
+            leapClock = 0
+            finishBossMove()
+        case .dash:
+            dashTimer = 0.6
+            run(SKAction.sequence([
+                SKAction.colorize(with: .orange, colorBlendFactor: 0.5, duration: 0.1),
+                SKAction.wait(forDuration: 0.5),
+                SKAction.colorize(withColorBlendFactor: 0, duration: 0.1),
+            ]))
+            finishBossMove()
+        case .summon:
+            if let gameScene = scene as? GameScene {
+                let kind = Self.bossMinion(for: bossWorld)
+                for side in [-1.0, 1.0] as [CGFloat] {
+                    gameScene.spawnMinion(kind: kind, nearX: position.x + side * cachedTileSize.width * 2.5)
+                }
+                gameScene.showFloatingText("MINIONS!", at: position, color: .orange)
+            }
+            fireProjectile()
+        }
+    }
+
+    private func finishBossMove() {
+        attackTimer = bossCooldown
+        state = .recover
+        stateTimer = 0.5
+    }
+
+    /// Fires a fan of angled shots toward the player.
+    private func fireSpread() {
+        removeAction(forKey: Self.walkActionKey)
+        let angles: [CGFloat] = (isEnraged || isFinalForm) ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.3, 0, 0.3]
+        if let name = spec.fireTextures.first { texture = texture(named: name) }
+        for a in angles {
+            spawnEnemyBullet(angle: a)
+        }
+        finishBossMove()
+    }
+
+    /// Handles in-progress leaps (shockwave on landing) and dashes. Returns `true` if it consumed the frame.
+    private func updateBossMovement(dt: TimeInterval, grid: TileGrid, tileSize: CGSize, gridOrigin: CGPoint) -> Bool {
+        if let clock = leapClock {
+            let t = clock + dt
+            leapClock = t
+            let landed = t > 0.3 && abs(physicsBody?.velocity.dy ?? 0) < 5
+            if landed || t > 3.0 {
+                leapClock = nil
+                physicsBody?.velocity = CGVector(dx: 0, dy: physicsBody?.velocity.dy ?? 0)
+                if landed { emitShockwaves() }
+            }
+            return true
+        }
+        if dashTimer > 0 {
+            dashTimer -= dt
+            let col = Int(floor((position.x - gridOrigin.x) / tileSize.width))
+            let row = max(1, Int(floor((position.y - size.height * 0.425 + tileSize.height * 0.25 - gridOrigin.y) / tileSize.height)))
+            let dir = facing > 0 ? 1 : -1
+            let blocked = !grid.isSolid(col: col + dir, row: row - 1) || grid.isSolid(col: col + dir, row: row)
+            if blocked || dashTimer <= 0 {
+                dashTimer = 0
+                physicsBody?.velocity = CGVector(dx: 0, dy: physicsBody?.velocity.dy ?? 0)
+            } else {
+                physicsBody?.velocity = CGVector(dx: facing * tileSize.width * 6, dy: physicsBody?.velocity.dy ?? 0)
+            }
+            return true
+        }
+        return false
+    }
+
+    /// Ground shockwaves sent left and right when a boss leap lands.
+    private func emitShockwaves() {
+        guard let gameScene = scene as? GameScene else { return }
+        gameScene.shakeCamera(intensity: 8)
+        SoundEngine.shared.play(.explosion)
+        let savedFacing = facing
+        for dir in [-1.0, 1.0] as [CGFloat] {
+            facing = dir
+            spawnEnemyBullet(angle: 0, yOffset: -size.height * 0.38)
+        }
+        facing = savedFacing
+    }
+
     // MARK: - Special behaviors (one routine per SNES-style sprite behavior)
 
     private func texture(named name: String) -> SKTexture {
@@ -590,6 +938,81 @@ class Enemy: SKSpriteNode, MovingObject {
         body.collisionBitMask = on
             ? (PhysicsCategory.platform | PhysicsCategory.block | PhysicsCategory.player)
             : (PhysicsCategory.platform | PhysicsCategory.block)
+    }
+
+    /// Celestial sky-stalker (Angry Sun / Angry Moon): hovers high in the sky tracking slightly
+    /// ahead of Storm Six, spins/flashes as a telegraph, then sweeps down in a Mario-style U-arc
+    /// through the player's position and climbs back into the sky.
+    private func updateCelestial(dt: TimeInterval, player: Player, tileSize: CGSize) {
+        guard let body = physicsBody else { return }
+        if homePosition == nil {
+            position.y += tileSize.height * 6.0
+            homePosition = position
+        }
+        let home = homePosition ?? position
+        hoverClock += dt
+        let dx = player.position.x - position.x
+        let swoopDuration: TimeInterval = 1.35
+
+        switch state {
+        case .telegraph:
+            body.velocity = .zero
+            stateTimer -= dt
+            // Rapid wobble/spin wind-up like Mario's Angry Sun!
+            zRotation = CGFloat(sin(hoverClock * 28.0)) * 0.25
+            if stateTimer <= 0 {
+                zRotation = 0
+                state = .attack
+                swoopStart = position
+                swoopTarget = CGPoint(x: player.position.x, y: player.position.y + tileSize.height * 0.4)
+                swoopClock = 0
+                facing = dx >= 0 ? 1 : -1
+            }
+        case .attack:
+            body.velocity = .zero
+            swoopClock += dt
+            let u = min(1.0, CGFloat(swoopClock / swoopDuration))
+            // Smooth parabolic U-arc: passes through swoopTarget at u = 0.5 and climbs back to sky altitude at u = 1.
+            let spanX = (swoopTarget.x - swoopStart.x) * 2.0
+            let clampedSpanX = max(-tileSize.width * 7.0, min(tileSize.width * 7.0, spanX))
+            let newX = swoopStart.x + clampedSpanX * u
+            let dropY = swoopStart.y - swoopTarget.y
+            let arcY = swoopStart.y - dropY * (4.0 * u * (1.0 - u))
+            position = CGPoint(x: newX, y: arcY)
+            if u >= 1.0 {
+                state = .patrol
+                attackTimer = spec.attackCooldown
+                removeAction(forKey: Self.fireActionKey)
+                ensureWalkAnimation()
+            }
+        default:
+            state = .patrol
+            zRotation = 0
+            // Hover high in the sky, stalking within a bounded patrol zone around its home point.
+            let maxRoam = tileSize.width * 9.0
+            let desiredX = max(home.x - maxRoam, min(home.x + maxRoam, player.position.x + tileSize.width * 2.2))
+            let desiredY = max(home.y - tileSize.height * 1.5, player.position.y + tileSize.height * 5.2)
+                + CGFloat(sin(hoverClock * 3.2)) * tileSize.height * 0.7
+            let vx = max(-spec.moveSpeedTilesPerSec * tileSize.width,
+                         min(spec.moveSpeedTilesPerSec * tileSize.width, (desiredX - position.x) * 2.0))
+            let vy = (desiredY - position.y) * 2.2
+            body.velocity = CGVector(dx: vx, dy: vy)
+            facing = dx >= 0 ? 1 : -1
+            ensureWalkAnimation()
+
+            if attackTimer <= 0 && abs(dx) < spec.aggroRangeTiles * tileSize.width {
+                state = .telegraph
+                stateTimer = spec.telegraphDuration
+                removeAction(forKey: Self.walkActionKey)
+                if let name = spec.fireTextures.first { texture = texture(named: name) }
+                let flashColor: SKColor = (spec.kind == .angrySun) ? .yellow : .cyan
+                run(SKAction.sequence([
+                    SKAction.colorize(with: flashColor, colorBlendFactor: 0.6, duration: spec.telegraphDuration * 0.5),
+                    SKAction.colorize(withColorBlendFactor: 0, duration: spec.telegraphDuration * 0.5),
+                ]))
+            }
+        }
+        applyFacingScale()
     }
 
     /// Flyer: hovers on a sine wave around its home point, then telegraphs and dive-bombs the player
@@ -691,7 +1114,7 @@ class Enemy: SKSpriteNode, MovingObject {
         let power: CGFloat = chasing ? 1.0 : 0.55
         body.velocity = CGVector(
             dx: facing * tileSize.width * spec.moveSpeedTilesPerSec * power,
-            dy: tileSize.height * 13 * power
+            dy: tileSize.height * 13 * power * spec.hopPower
         )
         stateTimer = chasing ? spec.attackCooldown : spec.attackCooldown * 1.6
         applyFacingScale()
@@ -795,7 +1218,7 @@ class Enemy: SKSpriteNode, MovingObject {
     }
 
     /// Instantiates and launches an enemy projectile into the owning ``GameScene``, registering it for cleanup.
-    private func spawnEnemyBullet() {
+    private func spawnEnemyBullet(angle: CGFloat = 0, yOffset: CGFloat = 0) {
         guard state != .dead,
               let gameScene = scene as? GameScene,
               let parentNode = parent else { return }
@@ -815,15 +1238,22 @@ class Enemy: SKSpriteNode, MovingObject {
         bullet.physicsBody?.collisionBitMask = 0
         bullet.physicsBody?.contactTestBitMask = PhysicsCategory.platform | PhysicsCategory.block | PhysicsCategory.player
 
-        let localSpawn = CGPoint(x: position.x + facing * (size.width * 0.48), y: position.y)
+        let localSpawn = CGPoint(x: position.x + facing * (size.width * 0.48), y: position.y + yOffset)
         let sceneSpawn = parentNode.convert(localSpawn, to: gameScene)
         gameScene.registerEnemyBullet(bullet)
         bullet.shoot(at: sceneSpawn, direction: facing, speed: spec.projectileSpeed)
+        if angle != 0, bullet.physicsBody?.categoryBitMask == PhysicsCategory.enemyBullet {
+            bullet.physicsBody?.velocity = CGVector(
+                dx: facing * spec.projectileSpeed * cos(angle),
+                dy: spec.projectileSpeed * sin(angle)
+            )
+            bullet.zRotation = -facing * angle
+        }
     }
 
     /// Updates or creates the compact pixel HP bar above damaged multi-HP enemies.
     private func updateHealthBar() {
-        guard spec.maxHealth > 1, health > 0 else {
+        guard maxHP > 1, health > 0 else {
             healthBarBackground?.removeFromParent()
             healthBarBackground = nil
             healthBarFill = nil
@@ -846,7 +1276,7 @@ class Enemy: SKSpriteNode, MovingObject {
             healthBarFill = fill
         }
 
-        let ratio = max(0, min(1, CGFloat(health) / CGFloat(spec.maxHealth)))
+        let ratio = max(0, min(1, CGFloat(health) / CGFloat(maxHP)))
         healthBarFill?.size.width = barWidth * ratio
         healthBarFill?.color = ratio > 0.5 ? .green : (ratio > 0.25 ? .yellow : .red)
     }
@@ -870,7 +1300,16 @@ class Enemy: SKSpriteNode, MovingObject {
         SoundEngine.shared.play(.enemyHit)
 
         // Boss V enters Enraged Phase 2 at 50% HP!
-        if spec.kind == .bossV && !isEnraged && health <= spec.maxHealth / 2 {
+        if spec.kind == .bossV && bossWorld >= GameLevel.finalWorld && !isFinalForm && isEnraged && health <= maxHP / 4 {
+            // World 7 finale: Villain V's final form.
+            isFinalForm = true
+            if let gameScene = scene as? GameScene {
+                gameScene.showFloatingText("FINAL FORM!", at: position, color: .magenta)
+                gameScene.shakeCamera(intensity: 12)
+            }
+            run(SKAction.colorize(with: .magenta, colorBlendFactor: 0.35, duration: 0.2))
+        }
+        if spec.kind == .bossV && !isEnraged && health <= maxHP / 2 {
             isEnraged = true
             if let gameScene = scene as? GameScene {
                 gameScene.showFloatingText("BOSS ENRAGED!", at: position, color: .red)

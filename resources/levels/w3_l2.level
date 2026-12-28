@@ -1,6 +1,6 @@
-# World 3, Level 2 — SOLAR ARRAY (7 Screens / 112 Tiles)
+# World 3, Level 2 — MESA CANYON (7 Screens / 112 Tiles)
 HEADER 3 2 7 18 background3 platform3
-T SOLAR ARRAY
+T MESA CANYON
 SPAWN 1 2
 GOAL 107 4
 
@@ -63,3 +63,7 @@ E 52 3 desertVulture
 E 68 3 sandWorm
 E 101 3 desertVulture
 E 105 3 sandWorm
+
+# === Celestial sky-stalker ===
+E 33 5 angrySun
+E 92 3 angrySun

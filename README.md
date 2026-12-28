@@ -10,7 +10,7 @@
 ![Platform](https://img.shields.io/badge/iOS-15%2B-000000?logo=apple&logoColor=white)
 ![SpriteKit](https://img.shields.io/badge/Engine-SpriteKit-1575F9)
 ![Bazel](https://img.shields.io/badge/Build-Bazel%208-43A047?logo=bazel&logoColor=white)
-![Levels](https://img.shields.io/badge/Campaign-3%20worlds%20%C2%B7%209%20levels-8E44AD)
+![Levels](https://img.shields.io/badge/Campaign-7%20worlds%20%C2%B7%2021%20levels-8E44AD)
 
 <img src="screenshots/main_title.png" width="49%" alt="Main title"> <img src="screenshots/game_play.png" width="49%" alt="Gameplay">
 
@@ -18,7 +18,7 @@
 
 ---
 
-Play as **Storm Six**, an armored soldier fighting through a neon cyberpunk city, frozen mountain peaks and a scorching desert. Run, gun, stomp, ride ferries across bottomless pits, and take down **Villain V** at the end of every world.
+Play as **Storm Six**, an armored soldier fighting across seven worlds — from a neon cyberpunk city, frozen mountain peaks, and a scorching desert to an overgrown forest outpost, a volcanic Mars colony, an orbital space station, and the low-gravity Moon. Run, gun, stomp, ride ferries across bottomless pits, and take down **Villain V** at the end of every world.
 
 ## 📖 Contents
 
@@ -43,7 +43,7 @@ Play as **Storm Six**, an armored soldier fighting through a neon cyberpunk city
 | 🗺️ **SNES-style level engine** | Levels are compact text "object streams" rasterized into a 1-byte-per-tile grid, with `O(1)` collision and AI queries. A full level is under 2 KB. |
 | 👾 **Data-driven enemy AI** | A table of `EnemySpec`s, like SNES sprite behavior tables, plus five behavior routines: walker, crawler, turret, flyer and burrower. Telegraphed attacks give you time to react. |
 | 🌍 **World-themed enemies** | Each world has its own cast of creatures to match its setting, alongside a shared core of robots and aliens. |
-| 👑 **Boss fights** | Villain V guards each world finale and gets an enraged Phase 2 at half health. |
+| 👑 **Escalating boss fights** | Villain V guards each world finale with a new attack pattern per world (salvos, shockwave leaps, spread shots, dashes, minion summons), enraged Phase 2 at 50% HP, and a World 7 Final Form. |
 | 🚧 **Moving platforms** | Platforms move on deterministic cosine curves (SNES sine-table style), so their position at any future moment is known exactly. |
 | 🔊 **Procedural 16-bit audio** | `SoundEngine` synthesizes 13 sound effects and a looping chiptune soundtrack at runtime from square, triangle and sawtooth waves. No audio files. |
 | 💥 **Juice** | Particle explosions, screen shake, combo multipliers, floating score text, parallax skylines and scenic props. |
@@ -53,13 +53,17 @@ Play as **Storm Six**, an armored soldier fighting through a neon cyberpunk city
 
 ## 🗺️ The Campaign
 
-Three worlds of three levels each. The third level of every world is a **Villain V boss arena**.
+Seven worlds of three levels each (**21 levels total**). The third level of every world is a **Villain V boss arena**, culminating in a low-gravity final showdown on the Moon.
 
 | World | Setting | Levels | Signature hazards |
 | :---: | :--- | :--- | :--- |
 | **1** | 🌃 Neon City at night | Neon Outskirts · Skyline Rooftops · **Reactor Core** 👑 | Street pits, gapped skyline ferries, crane elevator, jump-pad rooftop routes |
-| **2** | 🏔️ Frozen Peaks | Canyon Outpost · Mesa Gauntlet · **Iron Citadel** 👑 | Crumbling ice bridges, vertical lifts, moat pits, ferry chains |
-| **3** | 🏜️ Desert canyon | Docking Bay · Solar Array · **Command Deck** 👑 | Hull breaches, orbital lifts, crumbling catwalks, sandworm ambushes |
+| **2** | 🏔️ Frozen Peaks | Frostbite Pass · Glacier Gauntlet · **Ice Citadel** 👑 | Crumbling ice bridges, vertical lifts, moat pits, ferry chains |
+| **3** | 🏜️ Desert Canyon | Dune Outpost · Mesa Canyon · **Sandstorm Keep** 👑 | Canyon breaches, crumbling catwalks, hidden burrower ambushes |
+| **4** | 🌲 Forest Outpost | Overgrown Perimeter · Sniper Ridge · **Command Bunker** 👑 | Long-range sniper nests, stepped gorges, collapsing rope bridges, swamp rafts |
+| **5** | 🌋 Mars Mining Colony | Red Dust Quarry · Magma Refinery · **Volcano Core** 👑 | Lava-pit mine-cart ferries, molten spikes, heavy smelter towers |
+| **6** | 🛰️ Orbital Station | Airlock Sector · Reactor Ring · **Core Command** 👑 | Maintenance shuttles, multi-tier reactor gantries, zero-G cargo lifts |
+| **7** | 🌕 The Moon *(0.72× gravity)* | Tranquility Base · Crater Fields · **Dark Side of the Moon** 👑 | Low-gravity high jumps, wide craters, rover shuttles, Villain V Final Form |
 
 Levels contain mystery and coin blocks, destructible wood crates, metal blocks, laser spikes, jump pads, crumbling bridges, moving ferries and lifts, mid-level checkpoints, upper bonus routes, and an animated exit portal.
 
@@ -113,7 +117,7 @@ flowchart TD
 | :--- | :--- |
 | `src/app` | `AppDelegate`, `GameAPI` (physics categories, notifications, helpers), `SoundEngine` (procedural audio) |
 | `src/models` | `GameData` (save slots), `Player`, `Enemy` + `EnemySpec`, `GameLevel` + `TileGrid`, `Block`, `Bullet`, `Coin`, `PowerUp`, `Badge`, `Achievement` |
-| `src/views` | `GameScene`, `LevelDecor`, `ParticleFX`, `GameInfoPanel`, `SKNumberNode`, `SKButton`, `GameStateView` |
+| `src/views` | `GameScene`, `WorldTheme`, `LevelDecor`, `ParticleFX`, `GameInfoPanel`, `SKNumberNode`, `SKButton`, `GameStateView` |
 | `src/controllers` | One `UIViewController` per screen or overlay (see the diagram above) |
 
 Every public type and method has `///` doc comments, so you can generate API docs with DocC or Doxygen.
@@ -200,7 +204,7 @@ bazel test //tests:ThisIsTheEndUITests
 <summary><b>What the tests cover</b></summary>
 
 - **Persistence:** save/load round-trips and invalid slots
-- **Level engine:** parser, tile grid, sorted spawn tables, all 9 campaign levels loading cleanly
+- **Level engine:** parser, tile grid, sorted spawn tables, all 21 campaign levels loading cleanly with matching backgrounds, tilesets, and bundled enemy art
 - **Level geometry validator:** every level is checked for enough headroom between stacked platforms, overhead blocks and enemy ceilings, so the player never gets wedged
 - **Enemy AI:** ledge turning, off-screen sleep, attack telegraphs, hit-stun, smooth patrols
 - **Player:** damage, invulnerability frames, shield absorption
@@ -248,7 +252,7 @@ This-is-the-End/
 ├── BUILD.bazel · MODULE.bazel     # Bazel (rules_apple 5.5 · rules_swift 4.4 · apple_support 2.13)
 ├── docs/LEVEL_FORMAT.md           # Level format spec & design rules
 ├── resources/
-│   ├── levels/                    # w1_l1 … w3_l3 .level files
+│   ├── levels/                    # w1_l1 … w7_l3 .level files (21 levels)
 │   ├── imgs/                      # Sprites, tiles, backgrounds, UI (bundled flat by Bazel)
 │   └── Info.plist · GameContents.plist · LaunchScreen.xib · Images.xcassets
 ├── src/
@@ -266,13 +270,12 @@ This-is-the-End/
 ## 🛣️ Roadmap
 
 - [x] Swift port with Bazel build and MVC layout
-- [x] SNES-style `.level` engine with 9 hand-built levels
-- [x] Data-driven enemy AI, world-themed enemies, Villain V boss phases
+- [x] SNES-style `.level` engine with 21 hand-built levels across all 7 worlds
+- [x] World-matched level titles, parallax decor, and low-gravity Moon physics
+- [x] Data-driven enemy AI, world-themed enemies, and per-world Villain V boss patterns
 - [x] Moving platforms, crumbling bridges, jump pads, checkpoints
 - [x] Procedural chiptune audio and particle effects
 - [x] Automated level validation and autopilot playtests
-- [ ] Rename World 2 and World 3 levels to match their frozen and desert settings
-- [ ] Worlds 4–7 (backgrounds and tilesets already in `resources/imgs`)
 - [ ] Attract-mode demo on the title screen using the autopilot
 - [ ] Dedicated iPad HUD layout
 - [ ] Store purchases and story cutscenes

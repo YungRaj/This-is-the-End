@@ -21,76 +21,9 @@ enum LevelDecor {
         let container = SKNode()
         container.zPosition = -7
 
-        let silhouetteColor: SKColor
-        let accentColor: SKColor
-        switch world {
-        case 2:
-            silhouetteColor = SKColor(red: 0.24, green: 0.12, blue: 0.08, alpha: 0.72)
-            accentColor = SKColor(red: 0.85, green: 0.45, blue: 0.18, alpha: 0.45)
-        case 3:
-            silhouetteColor = SKColor(red: 0.07, green: 0.13, blue: 0.22, alpha: 0.78)
-            accentColor = SKColor(red: 0.15, green: 0.85, blue: 1.0, alpha: 0.55)
-        default:
-            silhouetteColor = SKColor(red: 0.07, green: 0.08, blue: 0.16, alpha: 0.78)
-            accentColor = SKColor(red: 0.15, green: 0.92, blue: 0.85, alpha: 0.55)
-        }
-
-        let baseY = -viewportSize.height * 0.52
-        var cursorX: CGFloat = -viewportSize.width * 0.6
-        let totalSpan = levelWidth * 0.75 + viewportSize.width * 1.5
-        var idx = 0
-
-        while cursorX < totalSpan {
-            let hash = (idx * 37 + world * 13) % 5
-            let bWidth = viewportSize.width * (0.11 + CGFloat(hash) * 0.025)
-            let bHeight = viewportSize.height * (0.28 + CGFloat((idx * 23 + 3) % 6) * 0.065)
-
-            let building = SKSpriteNode(color: silhouetteColor, size: CGSize(width: bWidth, height: bHeight))
-            building.position = CGPoint(x: cursorX + bWidth * 0.5, y: baseY + bHeight * 0.5)
-            container.addChild(building)
-
-            if world == 1 {
-                // Lit retro pixel windows on neon city skyscrapers.
-                let cols = max(2, Int(bWidth / 16))
-                let rows = max(2, Int(bHeight / 22))
-                for r in 0..<rows {
-                    for c in 0..<cols where ((r * 7 + c * 11 + idx) % 3) != 0 {
-                        let win = SKSpriteNode(
-                            color: ((r + c + idx) % 4 == 0) ? .yellow : accentColor,
-                            size: CGSize(width: 4, height: 6)
-                        )
-                        win.alpha = 0.6
-                        let wx = -bWidth * 0.36 + CGFloat(c) * (bWidth * 0.72 / CGFloat(max(1, cols - 1)))
-                        let wy = -bHeight * 0.35 + CGFloat(r) * (bHeight * 0.70 / CGFloat(max(1, rows - 1)))
-                        win.position = CGPoint(x: wx, y: wy)
-                        building.addChild(win)
-                    }
-                }
-            } else if world == 3 {
-                // Glowing cyan orbital deck strip + blinking red navigation beacon.
-                let strip = SKSpriteNode(color: accentColor, size: CGSize(width: bWidth * 0.85, height: 3))
-                strip.position = CGPoint(x: 0, y: bHeight * 0.35)
-                building.addChild(strip)
-                if idx % 2 == 0 {
-                    let beacon = SKSpriteNode(color: .red, size: CGSize(width: 5, height: 5))
-                    beacon.position = CGPoint(x: 0, y: bHeight * 0.5 + 3)
-                    beacon.run(SKAction.repeatForever(SKAction.sequence([
-                        SKAction.fadeAlpha(to: 0.2, duration: 0.6),
-                        SKAction.fadeAlpha(to: 1.0, duration: 0.6),
-                    ])))
-                    building.addChild(beacon)
-                }
-            } else {
-                // Canyon mesa rim highlight.
-                let rim = SKSpriteNode(color: accentColor, size: CGSize(width: bWidth, height: 4))
-                rim.position = CGPoint(x: 0, y: bHeight * 0.5 - 2)
-                building.addChild(rim)
-            }
-
-            cursorX += bWidth + viewportSize.width * 0.025
-            idx += 1
-        }
-
+        // All 7 worlds now feature full-detail painted 16-bit 3-panel panoramas; return an empty
+        // midground container so boxy placeholder rectangles never obscure the background artwork.
+        _ = (world, levelWidth, viewportSize)
         return container
     }
 
@@ -163,10 +96,9 @@ enum LevelDecor {
     private static func addLampOrBeacon(in parent: SKNode, at floorPos: CGPoint, tileSize: CGSize, world: Int) {
         let poleH = tileSize.height * 3.8
         let poleW = max(3.5, tileSize.width * 0.06)
-        let poleColor: SKColor = world == 2
-            ? SKColor(red: 0.42, green: 0.28, blue: 0.18, alpha: 0.85)
-            : SKColor(red: 0.24, green: 0.28, blue: 0.38, alpha: 0.85)
-        let glowColor: SKColor = world == 2 ? .orange : (world == 3 ? .cyan : SKColor(red: 0.2, green: 0.95, blue: 1.0, alpha: 1.0))
+        let theme = WorldTheme.forWorld(world)
+        let poleColor = theme.pole
+        let glowColor = theme.glow
 
         let pole = SKSpriteNode(color: poleColor, size: CGSize(width: poleW, height: poleH))
         pole.position = CGPoint(x: floorPos.x, y: floorPos.y + poleH * 0.5)
@@ -193,11 +125,8 @@ enum LevelDecor {
     private static func addBackgroundCrateCluster(in parent: SKNode, at floorPos: CGPoint, tileSize: CGSize, world: Int) {
         let crateW = tileSize.width * 0.38
         let crateH = tileSize.height * 1.25
-        let baseColor: SKColor = world == 2
-            ? SKColor(red: 0.38, green: 0.22, blue: 0.12, alpha: 0.72)
-            : (world == 3
-                ? SKColor(red: 0.16, green: 0.26, blue: 0.36, alpha: 0.72)
-                : SKColor(red: 0.20, green: 0.22, blue: 0.30, alpha: 0.72))
+        let theme = WorldTheme.forWorld(world)
+        let baseColor = theme.crate
 
         let crate = SKSpriteNode(color: baseColor, size: CGSize(width: crateW, height: crateH))
         crate.position = CGPoint(x: floorPos.x, y: floorPos.y + crateH * 0.5)
@@ -205,7 +134,7 @@ enum LevelDecor {
         parent.addChild(crate)
 
         let stripe = SKSpriteNode(
-            color: world == 2 ? .orange : .cyan,
+            color: theme.crateStripe,
             size: CGSize(width: crateW * 0.8, height: 2.5)
         )
         stripe.alpha = 0.45

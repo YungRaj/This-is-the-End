@@ -63,23 +63,15 @@ class Block: SKSpriteNode {
         }
 
         let itemSize = CGSize(width: size.width / 1.475, height: size.height / 1.5)
-        let itemPosition = CGPoint(x: position.x, y: position.y + size.width / 2 + itemSize.height / 2)
+        let itemPosition = CGPoint(x: position.x, y: position.y + size.height * 0.55 + itemSize.height * 0.5)
 
         let item: SKSpriteNode & CollectableItem = (type == .coins) ? newCoin() : randomItem()
         item.position = itemPosition
         item.size = itemSize
-
-        if let badge = item as? Badge {
-            badge.physicsBody = SKPhysicsBody(texture: SKTexture(imageNamed: badge.type.assetName), size: badge.size)
-        } else if let powerUp = item as? PowerUp {
-            powerUp.physicsBody = SKPhysicsBody(
-                texture: SKTexture(imageNamed: "\(powerUp.type.assetName)1"), size: powerUp.size)
-        } else if let coin = item as? Coin {
-            coin.physicsBody = SKPhysicsBody(texture: SKTexture(imageNamed: "Coin1"), size: coin.size)
-        }
+        item.physicsBody = SKPhysicsBody(circleOfRadius: itemSize.width * 0.42)
 
         let direction: CGFloat = Bool.random() ? 1 : -1
-        item.physicsBody?.velocity = CGVector(dx: direction * item.size.width * 2, dy: 0)
+        item.physicsBody?.velocity = CGVector(dx: direction * item.size.width * 2.2, dy: item.size.height * 3.0)
         item.physicsBody?.isDynamic = true
         item.physicsBody?.categoryBitMask = PhysicsCategory.item
         // Items rest on platforms/blocks and never physically obstruct the player or bullets.
@@ -87,6 +79,9 @@ class Block: SKSpriteNode {
         item.physicsBody?.contactTestBitMask = PhysicsCategory.player
         item.physicsBody?.allowsRotation = false
         item.physicsBody?.friction = 0
+
+        SoundEngine.shared.play(.coin)
+        PlayerSettings.shared.triggerHaptic(.light)
 
         if let gameScene = scene as? GameScene {
             gameScene.level.addChild(item)

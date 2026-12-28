@@ -48,7 +48,7 @@ enum EnemyBehavior {
     case hopper
     /// Hides underground (intangible), then erupts when the player is close (sandWorm).
     case burrower
-    /// High-altitude sky-stalker that tracks overhead and swoops in a Mario-style U-arc (angrySun, angryMoon).
+    /// High-altitude sky-stalker that tracks overhead and swoops in a parabolic U-arc (angrySun, angryMoon).
     case celestial
 }
 
@@ -1053,7 +1053,7 @@ class Enemy: SKSpriteNode, MovingObject {
     }
 
     /// Celestial sky-stalker (Angry Sun / Angry Moon): hovers high in the sky tracking slightly
-    /// ahead of Storm Six, spins/flashes as a telegraph, then sweeps down in a Mario-style U-arc
+    /// ahead of Storm Six, spins/flashes as a telegraph, then sweeps down in a parabolic U-arc
     /// through the player's position and climbs back into the sky.
     private func updateCelestial(dt: TimeInterval, player: Player, tileSize: CGSize) {
         guard let body = physicsBody else { return }
@@ -1070,7 +1070,7 @@ class Enemy: SKSpriteNode, MovingObject {
         case .telegraph:
             body.velocity = .zero
             stateTimer -= dt
-            // Rapid wobble/spin wind-up like Mario's Angry Sun!
+            // Rapid wobble/spin wind-up before swooping!
             zRotation = CGFloat(sin(hoverClock * 28.0)) * 0.25
             if stateTimer <= 0 {
                 zRotation = 0

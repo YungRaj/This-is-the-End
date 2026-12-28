@@ -24,7 +24,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
     private var backgroundRing: [SKSpriteNode] = []
     /// Scrolling 16-bit midground parallax skyline/canyon/station silhouette layer (`zPosition = -7`).
     private var parallaxMidground: SKNode?
-    /// Index of the next unspawned enemy in ``GameLevel/enemySpawns`` (SMW `x`-sorted cursor).
+    /// Index of the next unspawned enemy in ``GameLevel/enemySpawns`` (`x`-sorted cursor).
     private var nextEnemySpawnIndex: Int = 0
     /// Currently active streamed ``Enemy`` nodes inside the camera window.
     private var activeEnemies: [Enemy] = []
@@ -605,7 +605,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         activeEnemies = []
         streamEnemiesInWindow()
         showStageTitleCard(world: loaded.world, level: loaded.level, title: loaded.title)
-        SoundEngine.shared.startMusic()
+        SoundEngine.shared.startMusic(forWorld: loaded.world)
     }
 
     /// Displays a sleek retro arcade stage intro banner that slides in and fades out cleanly.
@@ -1225,7 +1225,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         }
     }
 
-    /// Spawns Mario-style bouncing coin loot (or a Health pickup when injured) when an enemy is defeated.
+    /// Spawns bouncing coin loot (or a Health pickup when injured) when an enemy is defeated.
     private func spawnLootDrop(at pos: CGPoint, isBoss: Bool) {
         let count = isBoss ? 5 : 2
         let coinSize = CGSize(width: size.height / 11, height: size.height / 11)
@@ -1418,7 +1418,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
                     PlayerSettings.shared.triggerHaptic(.light)
                     recordEnemyKill(enemy, stomped: true)
                 }
-                // Mario-style stomp bounce!
+                // Classic arcade stomp bounce!
                 player.physicsBody?.velocity = CGVector(dx: player.physicsBody?.velocity.dx ?? 0, dy: 0)
                 player.physicsBody?.applyImpulse(CGVector(dx: 0, dy: size.height * 0.48))
                 player.isStanding = false

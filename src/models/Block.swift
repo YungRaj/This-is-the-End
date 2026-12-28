@@ -46,7 +46,7 @@ class Block: SKSpriteNode {
         guard type == .mystery || type == .coins else { return }
         isActivated = true
 
-        // Classic Mario-style bump pop when hit from underneath.
+        // Classic arcade-style bump pop when hit from underneath.
         let bump = SKAction.sequence([
             SKAction.moveBy(x: 0, y: size.height * 0.18, duration: 0.07),
             SKAction.moveBy(x: 0, y: -size.height * 0.18, duration: 0.09),

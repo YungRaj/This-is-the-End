@@ -29,7 +29,7 @@ enum TileKind: UInt8 {
 
 /// Compact row-major `ContiguousArray<UInt8>` collision map decoded from a `.level` object stream.
 ///
-/// Mirrors the Super Mario World WRAM tile map: a `64 × 12` level consumes only `768` bytes of RAM
+/// Compact 16-bit WRAM-style tile map: a `64 × 12` level consumes only `768` bytes of RAM
 /// and supports `O(1)` wall, floor, and ledge queries for physics and Enemy AI.
 struct TileGrid {
     /// Width of the level in tile columns.
@@ -193,7 +193,7 @@ enum EnemyKind: String, CaseIterable {
     case lunarHopper
     /// Armored worm that erupts out of moon dust.
     case craterWorm
-    // Celestial sky-stalkers (inspired by Mario's Angry Sun & SMW Moon)
+    // Celestial sky-stalkers
     /// World 3 desert sky-stalker that hovers overhead and swoops in a fiery U-arc.
     case angrySun
     /// World 7 lunar sky-stalker that hovers overhead and swoops in a blazing crescent arc.
@@ -502,7 +502,7 @@ final class GameLevel: NSObject {
             }
         }
 
-        // Pre-sort enemy spawns by ascending x column (SMW sprite-table convention).
+        // Pre-sort enemy spawns by ascending x column (classic 16-bit sprite-table convention).
         enemies.sort { $0.col < $1.col }
 
         return GameLevel(

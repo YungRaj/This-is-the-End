@@ -1,0 +1,180 @@
+{
+  "identifier" : "ThisIsTheEndStoreConfig",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "coins_250",
+      "localizations" : [
+        {
+          "description" : "Add 250 Coins to your shared Storm Six wallet.",
+          "displayName" : "250 Coins",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.coins.250",
+      "referenceName" : "250 Coins",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "coins_750",
+      "localizations" : [
+        {
+          "description" : "Add 750 Coins to your shared Storm Six wallet.",
+          "displayName" : "750 Coins",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.coins.750",
+      "referenceName" : "750 Coins",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "coins_2000",
+      "localizations" : [
+        {
+          "description" : "Add 2,000 Coins to your shared Storm Six wallet.",
+          "displayName" : "2000 Coins",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.coins.2000",
+      "referenceName" : "2000 Coins",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "coins_5000",
+      "localizations" : [
+        {
+          "description" : "Add 5,000 Coins to your shared Storm Six wallet.",
+          "displayName" : "5000 Coins",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.coins.5000",
+      "referenceName" : "5000 Coins",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "powerup_health",
+      "localizations" : [
+        {
+          "description" : "5x Medkit power-ups (+35 HP each).",
+          "displayName" : "Medkit 5-Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.powerup.health.3pk",
+      "referenceName" : "Medkit 5-Pack",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "powerup_attack",
+      "localizations" : [
+        {
+          "description" : "5x Plasma Rifle upgrades (2x fire power).",
+          "displayName" : "Plasma Rifle 5-Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.powerup.attack.3pk",
+      "referenceName" : "Plasma Rifle 5-Pack",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "powerup_defense",
+      "localizations" : [
+        {
+          "description" : "5x Energy Shield power-ups.",
+          "displayName" : "Energy Shield 5-Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.powerup.defense.3pk",
+      "referenceName" : "Energy Shield 5-Pack",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "powerup_jump",
+      "localizations" : [
+        {
+          "description" : "5x Hyper Jump power-ups.",
+          "displayName" : "Hyper Jump 5-Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.powerup.jump.3pk",
+      "referenceName" : "Hyper Jump 5-Pack",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "powerup_run",
+      "localizations" : [
+        {
+          "description" : "5x Turbo Speed power-ups.",
+          "displayName" : "Turbo Speed 5-Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.powerup.run.3pk",
+      "referenceName" : "Turbo Speed 5-Pack",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "badge_attack",
+      "localizations" : [
+        {
+          "description" : "Permanently unlock the Attack+ Badge.",
+          "displayName" : "Attack+ Badge",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.badge.attack",
+      "referenceName" : "Attack+ Badge",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "badge_god",
+      "localizations" : [
+        {
+          "description" : "Permanently unlock the God Mode Badge.",
+          "displayName" : "God Mode Badge",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.YungRaj.ThisIsTheEnd.badge.god",
+      "referenceName" : "God Mode Badge",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

@@ -30,6 +30,10 @@ public enum AccessibilityID {
 
     public enum Store {
         public static let backButton = "store_back_button"
+        public static let restoreButton = "store_restore_button"
+        public static let coinBalance = "store_coin_balance"
         public static let scrollView = "store_scroll_view"
+        public static let statusBanner = "store_status_banner"
+        public static func tab(_ index: Int) -> String { "store_tab_\(index)" }
     }
 }

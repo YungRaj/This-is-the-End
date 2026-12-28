@@ -121,18 +121,35 @@ final class ThisIsTheEndUITests: XCTestCase {
         XCTAssertTrue(selectBackButton.exists)
         saveScreenshot("04_select_game_menu.png")
 
-        // Open Store overlay and verify catalog scroll view
+        // Open Store overlay and verify 3 retro tabs + catalog scroll view
         storeButton.tap()
         let storeScroll = app.scrollViews[AccessibilityID.Store.scrollView]
         let storeBackButton = app.buttons[AccessibilityID.Store.backButton]
+        let restoreButton = app.buttons[AccessibilityID.Store.restoreButton]
+        let storeTab0 = app.buttons[AccessibilityID.Store.tab(0)]
+        let storeTab1 = app.buttons[AccessibilityID.Store.tab(1)]
+        let storeTab2 = app.buttons[AccessibilityID.Store.tab(2)]
+
         XCTAssertTrue(storeScroll.waitForExistence(timeout: 5.0))
         XCTAssertTrue(storeBackButton.exists)
+        XCTAssertTrue(restoreButton.exists)
+        XCTAssertTrue(storeTab0.isSelected)
+        saveScreenshot("05_store_coins.png")
+
+        storeTab1.tap()
+        XCTAssertTrue(storeTab1.isSelected)
+        XCTAssertFalse(storeTab0.isSelected)
+        saveScreenshot("05_store_powerups.png")
+
+        storeTab2.tap()
+        XCTAssertTrue(storeTab2.isSelected)
+        XCTAssertFalse(storeTab1.isSelected)
         storeScroll.swipeUp()
-        saveScreenshot("05_store_menu.png")
+        saveScreenshot("05_store_badges.png")
 
         // Close Store overlay and return to Main Menu
         storeBackButton.tap()
-        Thread.sleep(forTimeInterval: 1.0)
+        Thread.sleep(forTimeInterval: 0.8)
         XCTAssertTrue(selectBackButton.waitForExistence(timeout: 5.0))
         selectBackButton.tap()
         XCTAssertTrue(playButton.waitForExistence(timeout: 5.0))

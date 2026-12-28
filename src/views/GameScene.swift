@@ -1065,10 +1065,38 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         }
         fireButton.isSelected = enemyAhead || crateAhead
 
+        // Spiked ground enemies (e.g. iceCrawler, magmaCrawler, duneScorpion) hurt if stomped:
+        // hold ground and gun them down from range instead of running/jumping onto their backs.
+        let spikedEnemyAhead: Enemy? = activeEnemies.first { (e: Enemy) -> Bool in
+            guard e.state != .dead, e.spec.isSpiked else { return false }
+            guard e.spec.behavior != .flyer else { return false }
+            let dx = e.position.x - player.position.x
+            let dy = abs(e.position.y - player.position.y)
+            return dx > 0 && dx < tw * 4.2 && dy < th * 3.5
+        }
+        if let spiked = spikedEnemyAhead, player.isStanding {
+            let dx = spiked.position.x - player.position.x
+            fireButton.isSelected = true
+            demoLastProgressX = player.position.x
+            demoStuckFrames = 0
+            if dx > tw * 1.15 {
+                // Hold position facing right and blast the spiked enemy before it closes in.
+                leftButton.isSelected = false
+                rightButton.isSelected = false
+                return
+            } else {
+                // Too close to outshoot: vault cleanly over its spiked back at full speed.
+                leftButton.isSelected = false
+                rightButton.isSelected = true
+                pressJump()
+                return
+            }
+        }
+
         let jumpPadAhead = levelData.jumpPads.contains { j in j.row == feetRow && j.col >= col && j.col <= col + 1 }
         let spikeAhead = levelData.hazards.contains { h in h.row == feetRow && h.col >= col && h.col <= col + 1 }
         let closeEnemyAhead = activeEnemies.contains { e in
-            e.state != .dead && e.position.x > player.position.x && e.position.x - player.position.x < tw * 1.45 && abs(e.position.y - player.position.y) < th * 3.5
+            e.state != .dead && !e.spec.isSpiked && e.position.x > player.position.x && e.position.x - player.position.x < tw * 1.45 && abs(e.position.y - player.position.y) < th * 3.5
         }
         let solidBlockAhead = levelData.blocks.contains { b in
             (b.type == .metal || b.type == .wood) && b.row >= floorRow && b.row <= feetRow + 2 && b.col >= col && b.col <= col + 2

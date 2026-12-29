@@ -1116,6 +1116,37 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
         let jumpPadAhead = levelData.jumpPads.contains { j in j.row == feetRow && j.col >= col && j.col <= col + 1 }
         let spikeAhead = levelData.hazards.contains { h in h.row == feetRow && h.col >= col && h.col <= col + 1 }
+        let staticGap = !jumpPadAhead && !grid.isSolid(col: col + 1, row: floorRow)
+
+        // Survival-priority world-hazard avoidance: ONLY dodge when standing on safe static ground
+        // (never hesitate on crumbling bridges, moving ferries, or pit edges where falling is fatal).
+        let isOnSafeStaticGround = player.isStanding
+            && !staticGap
+            && grid.isSolid(col: col, row: floorRow)
+            && !WorldHazardController.isUnstableColumn(col, in: levelData)
+        if let avoidance = worldHazardController?.recommendedAvoidance(
+            playerPos: player.position,
+            isOnSafeStaticGround: isOnSafeStaticGround,
+            tileWidth: tw,
+            playerHeight: player.size.height
+        ), avoidance != .none {
+            demoLastProgressX = player.position.x
+            demoStuckFrames = 0
+            switch avoidance {
+            case .wait:
+                leftButton.isSelected = false
+                rightButton.isSelected = false
+                return
+            case .jump:
+                leftButton.isSelected = false
+                rightButton.isSelected = true
+                pressJump()
+                return
+            case .none:
+                break
+            }
+        }
+
         let closeEnemyAhead = activeEnemies.contains { e in
             e.state != .dead && !e.spec.isSpiked && e.position.x > player.position.x && e.position.x - player.position.x < tw * 1.45 && abs(e.position.y - player.position.y) < th * 3.5
         }
@@ -1125,7 +1156,6 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         let mysteryAbove = levelData.blocks.contains { b in
             (b.type == .mystery || b.type == .coins) && b.col == col && b.row == floorRow + 6
         }
-        let staticGap = !jumpPadAhead && !grid.isSolid(col: col + 1, row: floorRow)
         let lowerFloorBelowGap = floorRow >= 5 && grid.isSolid(col: col + 1, row: 0)
 
         if abs(player.position.x - demoLastProgressX) < 1.5 {

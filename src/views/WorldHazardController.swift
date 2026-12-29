@@ -31,8 +31,27 @@ enum WorldHazardKind: Equatable {
     }
 }
 
+/// Autopilot evasion recommendation for active world hazards on safe static ground.
+enum HazardAvoidanceAction: Equatable {
+    case none
+    /// Hold position briefly on safe static ground while a geyser or meteor clears ahead.
+    case wait
+    /// Jump over a low horizontal laser sweep.
+    case jump
+}
+
+/// Snapshot of an active telegraphed or live world hazard for autopilot evasion queries.
+struct ActiveWorldHazard {
+    let kind: WorldHazardKind
+    let x: CGFloat
+    let y: CGFloat
+    let expiresAt: TimeInterval
+    weak var node: SKNode?
+}
+
 /// Drives world-specific environmental mechanics (sandstorm gusts, magma geysers, orbital
-/// laser sweeps, and lunar meteors) using animated 16-bit sprite textures and difficulty-scaled damage.
+/// laser sweeps, and lunar meteors) using animated 16-bit sprite textures, fair spawn rules,
+/// and difficulty-scaled damage.
 final class WorldHazardController {
     let world: Int
     let kind: WorldHazardKind
@@ -41,6 +60,7 @@ final class WorldHazardController {
     private var nextEventTime: TimeInterval = 3.8
     private(set) var isWindGustActive: Bool = false
     private var windEndTime: TimeInterval = 0
+    private(set) var activeHazards: [ActiveWorldHazard] = []
 
     init(world: Int) {
         self.world = world
@@ -62,6 +82,7 @@ final class WorldHazardController {
     func update(dt: TimeInterval, in scene: GameScene, player: Player) {
         guard kind != .none, kind != .slipperyIce else { return }
         elapsed += dt
+        activeHazards.removeAll { $0.expiresAt <= elapsed }
 
         switch kind {
         case .sandstormWind:
@@ -69,21 +90,92 @@ final class WorldHazardController {
         case .magmaGeysers:
             if elapsed >= nextEventTime {
                 nextEventTime = elapsed + 4.8
-                spawnMagmaGeyser(in: scene, near: player)
+                if !isPlayerOnUnstableSupport(in: scene, player: player) {
+                    spawnMagmaGeyser(in: scene, near: player)
+                }
             }
         case .laserSweeps:
             if elapsed >= nextEventTime {
                 nextEventTime = elapsed + 5.2
-                spawnLaserSweep(in: scene, near: player)
+                if !isPlayerOnUnstableSupport(in: scene, player: player) {
+                    spawnLaserSweep(in: scene, near: player)
+                }
             }
         case .meteorShower:
             if elapsed >= nextEventTime {
                 nextEventTime = elapsed + 3.8
-                spawnMeteor(in: scene, near: player)
+                if !isPlayerOnUnstableSupport(in: scene, player: player) {
+                    spawnMeteor(in: scene, near: player)
+                }
             }
         case .none, .slipperyIce:
             break
         }
+    }
+
+    /// Returns `true` if `col` lies on or adjacent to a crumbling bridge (`F`) or moving ferry (`M`),
+    /// preventing unavoidable "checkmate" hazard spawns during mandatory platform crossings.
+    static func isUnstableColumn(_ col: Int, in levelData: GameLevel) -> Bool {
+        if levelData.fallingBridges.contains(where: { col >= $0.col - 1 && col <= $0.col + $0.length }) {
+            return true
+        }
+        if levelData.movingPlatforms.contains(where: {
+            let minC = $0.col - 1
+            let maxC = $0.col + $0.length + Int(ceil(max(0, $0.dxTiles))) + 1
+            return col >= minC && col <= maxC
+        }) {
+            return true
+        }
+        return false
+    }
+
+    private func isPlayerOnUnstableSupport(in scene: GameScene, player: Player) -> Bool {
+        guard let levelData = scene.levelData else { return false }
+        let col = Int(floor((player.position.x - scene.gridOrigin.x) / max(1, scene.tileSize.width)))
+        return Self.isUnstableColumn(col, in: levelData)
+    }
+
+    /// Registers an active hazard (exposed internally for unit testing).
+    func registerActiveHazard(kind: WorldHazardKind, x: CGFloat, y: CGFloat, duration: TimeInterval, node: SKNode? = nil) {
+        activeHazards.append(ActiveWorldHazard(kind: kind, x: x, y: y, expiresAt: elapsed + duration, node: node))
+    }
+
+    /// Survival-priority hazard avoidance query for autopilot:
+    /// **Never** overrides fatal-pit escapes (`isOnSafeStaticGround == false` always returns `.none`).
+    func recommendedAvoidance(
+        playerPos: CGPoint,
+        isOnSafeStaticGround: Bool,
+        tileWidth: CGFloat,
+        playerHeight: CGFloat
+    ) -> HazardAvoidanceAction {
+        guard isOnSafeStaticGround else { return .none }
+
+        for hazard in activeHazards where hazard.expiresAt > elapsed {
+            let hx = hazard.node?.position.x ?? hazard.x
+            let hy = hazard.node?.position.y ?? hazard.y
+            let dx = hx - playerPos.x
+
+            switch hazard.kind {
+            case .magmaGeysers:
+                if dx > tileWidth * 0.35 && dx < tileWidth * 2.2 {
+                    return .wait
+                }
+            case .laserSweeps:
+                // Jump over low/body-height beams; stay grounded and walk under high beams.
+                let dy = hy - playerPos.y
+                if dy >= -playerHeight * 0.55 && dy <= playerHeight * 0.22 {
+                    return .jump
+                }
+            case .meteorShower:
+                let dy = hy - playerPos.y
+                if dx > 0 && dx < tileWidth * 2.2 && dy > 0 && dy < playerHeight * 3.8 {
+                    return .wait
+                }
+            default:
+                break
+            }
+        }
+        return .none
     }
 
     private static func pixelTexture(_ name: String) -> SKTexture {
@@ -134,6 +226,10 @@ final class WorldHazardController {
 
     private func spawnMagmaGeyser(in scene: GameScene, near player: Player) {
         let x = player.position.x + scene.size.width * CGFloat.random(in: 0.14...0.34)
+        if let levelData = scene.levelData {
+            let targetCol = Int(floor((x - scene.gridOrigin.x) / max(1, scene.tileSize.width)))
+            if Self.isUnstableColumn(targetCol, in: levelData) { return }
+        }
         let baseY = scene.gridOrigin.y + scene.tileSize.height * 0.85
 
         let frames = (1...4).map { Self.pixelTexture("magma_geyser_\($0)") }
@@ -146,6 +242,7 @@ final class WorldHazardController {
         geyser.position = CGPoint(x: x, y: baseY)
         geyser.zPosition = 6
         scene.level.addChild(geyser)
+        registerActiveHazard(kind: .magmaGeysers, x: x, y: baseY, duration: 1.85, node: geyser)
 
         // Frame 1 bubbling vent telegraph (0.65s, non-damaging)
         let warnPulse = SKAction.repeat(SKAction.sequence([
@@ -200,6 +297,7 @@ final class WorldHazardController {
         sight.position = CGPoint(x: centerX, y: beamY)
         sight.zPosition = 11
         scene.level.addChild(sight)
+        registerActiveHazard(kind: .laserSweeps, x: centerX, y: beamY, duration: 1.35)
 
         let blink = SKAction.repeat(SKAction.sequence([
             SKAction.fadeAlpha(to: 0.15, duration: 0.13),
@@ -262,6 +360,7 @@ final class WorldHazardController {
         body.isDynamic = false
         meteor.physicsBody = body
         scene.level.addChild(meteor)
+        registerActiveHazard(kind: .meteorShower, x: startX, y: startY, duration: 1.35, node: meteor)
 
         let flameAnim = SKAction.repeatForever(SKAction.animate(with: frames, timePerFrame: 0.08))
         meteor.run(flameAnim)

@@ -60,4 +60,40 @@ final class DifficultyAndHazardTests: XCTestCase {
             XCTAssertNotNil(UIImage(named: "\(name).png"), "Missing hazard texture \(name).png")
         }
     }
+
+    func testSurvivalPriorityNeverDodgesHazardsOnUnstableGround() {
+        let magma = WorldHazardController(world: 5)
+        magma.registerActiveHazard(kind: .magmaGeysers, x: 200, y: 0, duration: 2.0)
+
+        // Safe static ground -> wait behind geyser
+        XCTAssertEqual(
+            magma.recommendedAvoidance(playerPos: CGPoint(x: 100, y: 50), isOnSafeStaticGround: true, tileWidth: 80, playerHeight: 90),
+            .wait
+        )
+        // Unstable support (crumbling bridge / ferry / pit) -> never hesitate!
+        XCTAssertEqual(
+            magma.recommendedAvoidance(playerPos: CGPoint(x: 100, y: 50), isOnSafeStaticGround: false, tileWidth: 80, playerHeight: 90),
+            .none
+        )
+
+        let laser = WorldHazardController(world: 6)
+        laser.registerActiveHazard(kind: .laserSweeps, x: 100, y: 50, duration: 1.5)
+        // Body-height beam on safe ground -> jump over
+        XCTAssertEqual(
+            laser.recommendedAvoidance(playerPos: CGPoint(x: 100, y: 50), isOnSafeStaticGround: true, tileWidth: 80, playerHeight: 90),
+            .jump
+        )
+        // High overhead beam -> walk safely underneath
+        XCTAssertEqual(
+            laser.recommendedAvoidance(playerPos: CGPoint(x: 100, y: 0), isOnSafeStaticGround: true, tileWidth: 80, playerHeight: 90),
+            .none
+        )
+
+        // Fair spawn rule detects crumbling bridges & moving ferries as unstable
+        let level = GameLevel.load(world: 5, level: 1)
+        if let bridge = level.fallingBridges.first {
+            XCTAssertTrue(WorldHazardController.isUnstableColumn(bridge.col, in: level))
+        }
+        XCTAssertFalse(WorldHazardController.isUnstableColumn(1, in: level))
+    }
 }

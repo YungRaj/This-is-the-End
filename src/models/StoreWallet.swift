@@ -89,7 +89,10 @@ final class StoreWallet {
     }
 
     func unlockBadge(_ type: BadgeType) {
-        ownedBadges.insert(type)
+        let inserted = ownedBadges.insert(type).inserted
+        if inserted {
+            Task { @MainActor in _ = GameCenterManager.shared.record(badges: 1) }
+        }
         saveAndNotify()
     }
 

@@ -35,6 +35,7 @@ class Coin: SKSpriteNode, CollectableItem {
             let gain = 1 + BadgeModifiers.from().bonusCoinsPerPickup
             state.coins += gain
             StoreWallet.shared.addCoins(Int(gain))
+            Task { @MainActor in _ = GameCenterManager.shared.record(coins: Int(gain)) }
             ParticleFX.spawnCoinBurst(in: scene.level, at: position)
         }
         SoundEngine.shared.play(.coin)

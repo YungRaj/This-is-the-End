@@ -1436,6 +1436,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
 
     /// Awards score with rapid-kill combo multiplier (`1x`–`5x`), spawns loot drops, and pops an arcade banner.
     private func recordEnemyKill(_ enemy: Enemy, stomped: Bool) {
+        Task { @MainActor in _ = GameCenterManager.shared.record(kills: 1) }
         spawnLootDrop(at: enemy.position, isBoss: enemy.spec.kind == .bossV)
         comboCount = min(5, comboCount + 1)
         comboTimer = 3.5
@@ -1739,6 +1740,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         view?.isPaused = true
 
         let currentLevel = state?.levels ?? 1
+        if let score = state?.score {
+            Task { @MainActor in GameCenterManager.shared.submitScore(Int(score)) }
+        }
         let isFinalLevelOfWorld = currentLevel >= 3
         NotificationCenter.default.post(
             name: isFinalLevelOfWorld ? .gameWorldCompleted : .gameLevelCompleted,
@@ -1753,6 +1757,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
     func gameOver() {
         resetControls()
         SoundEngine.shared.stopMusic()
+        if let score = state?.score {
+            Task { @MainActor in GameCenterManager.shared.submitScore(Int(score)) }
+        }
         view?.isPaused = true
         NotificationCenter.default.post(name: .gameOver, object: nil)
     }

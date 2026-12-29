@@ -6,8 +6,16 @@
 import Foundation
 import GameKit
 
+/// Stat category tracked for a ``GameAchievement`` milestone.
+enum AchievementCategory: Equatable {
+    case coins
+    case kills
+    case shotsFired
+    case badges
+}
+
 /// Enumeration of all 14 Game Center achievement milestones supported by the game.
-enum GameAchievement: Int {
+enum GameAchievement: Int, CaseIterable {
     /// Collected 100 coins.
     case oneHundredCoins
     /// Collected 1,000 coins.
@@ -36,6 +44,71 @@ enum GameAchievement: Int {
     case twentyFiveBadgesUsed
     /// Used 100 badges.
     case oneHundredBadgesUsed
+
+    /// Canonical Game Center achievement identifier string.
+    var identifier: String {
+        switch self {
+        case .oneHundredCoins: return "OneHundredCoins"
+        case .oneThousandCoins: return "OneThousandCoins"
+        case .tenThousandCoins: return "TenThousandCoins"
+        case .fiftyKills: return "FiftyKills"
+        case .twoHundredFiftyKills: return "TwoHundredFiftyKills"
+        case .oneThousandKills: return "OneThousandKills"
+        case .tenThousandKills: return "TenThousandKills"
+        case .oneThousandShotsFired: return "OneThousandShotsFired"
+        case .tenThousandShotsFired: return "TenThousandShotsFired"
+        case .oneHundredThousandShotsFired: return "OneHundredThousandShotsFired"
+        case .oneMillionShotsFired: return "OneMillionShotsFired"
+        case .tenBadgesUsed: return "TenBadgesUsed"
+        case .twentyFiveBadgesUsed: return "TwentyFiveBadgesUsed"
+        case .oneHundredBadgesUsed: return "OneHundredBadgesUsed"
+        }
+    }
+
+    /// Which cumulative gameplay stat drives this milestone.
+    var category: AchievementCategory {
+        switch self {
+        case .oneHundredCoins, .oneThousandCoins, .tenThousandCoins:
+            return .coins
+        case .fiftyKills, .twoHundredFiftyKills, .oneThousandKills, .tenThousandKills:
+            return .kills
+        case .oneThousandShotsFired, .tenThousandShotsFired, .oneHundredThousandShotsFired, .oneMillionShotsFired:
+            return .shotsFired
+        case .tenBadgesUsed, .twentyFiveBadgesUsed, .oneHundredBadgesUsed:
+            return .badges
+        }
+    }
+
+    /// Cumulative stat count required to reach 100% completion.
+    var targetCount: Int {
+        switch self {
+        case .oneHundredCoins: return 100
+        case .oneThousandCoins: return 1_000
+        case .tenThousandCoins: return 10_000
+        case .fiftyKills: return 50
+        case .twoHundredFiftyKills: return 250
+        case .oneThousandKills: return 1_000
+        case .tenThousandKills: return 10_000
+        case .oneThousandShotsFired: return 1_000
+        case .tenThousandShotsFired: return 10_000
+        case .oneHundredThousandShotsFired: return 100_000
+        case .oneMillionShotsFired: return 1_000_000
+        case .tenBadgesUsed: return 10
+        case .twentyFiveBadgesUsed: return 25
+        case .oneHundredBadgesUsed: return 100
+        }
+    }
+
+    /// Computes Game Center `percentComplete` (`0.0...100.0`) for `currentCount`.
+    func percentComplete(for currentCount: Int) -> Double {
+        guard currentCount > 0, targetCount > 0 else { return 0.0 }
+        return min(100.0, (Double(currentCount) / Double(targetCount)) * 100.0)
+    }
+
+    /// Reverse lookup from a Game Center string identifier.
+    static func from(identifier: String) -> GameAchievement? {
+        allCases.first { $0.identifier == identifier }
+    }
 }
 
 /// `GKAchievement` subclass that maps Game Center identifier strings onto strongly-typed ``GameAchievement`` values.
@@ -58,22 +131,8 @@ class Achievement: GKAchievement, @unchecked Sendable {
 
     /// Maps a Game Center string identifier to its corresponding ``GameAchievement`` case.
     private func setUpAchievement(withIdentifier identifier: String) {
-        switch identifier {
-        case "OneHundredCoins": achievement = .oneHundredCoins
-        case "OneThousandCoins": achievement = .oneThousandCoins
-        case "TenThousandCoins": achievement = .tenThousandCoins
-        case "FiftyKills": achievement = .fiftyKills
-        case "TwoHundredFiftyKills": achievement = .twoHundredFiftyKills
-        case "OneThousandKills": achievement = .oneThousandKills
-        case "TenThousandKills": achievement = .tenThousandKills
-        case "OneThousandShotsFired": achievement = .oneThousandShotsFired
-        case "TenThousandShotsFired": achievement = .tenThousandShotsFired
-        case "OneHundredThousandShotsFired": achievement = .oneHundredThousandShotsFired
-        case "OneMillionShotsFired": achievement = .oneMillionShotsFired
-        case "TenBadgesUsed": achievement = .tenBadgesUsed
-        case "TwentyFiveBadgesUsed": achievement = .twentyFiveBadgesUsed
-        case "OneHundredBadgesUsed": achievement = .oneHundredBadgesUsed
-        default: break
+        if let mapped = GameAchievement.from(identifier: identifier) {
+            achievement = mapped
         }
     }
 }

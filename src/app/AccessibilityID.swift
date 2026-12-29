@@ -21,6 +21,7 @@ public enum AccessibilityID {
         public static let backButton = "settings_back_button"
         public static let soundToggle = "settings_sound_toggle"
         public static let hapticsToggle = "settings_haptics_toggle"
+        public static let gameCenterButton = "settings_game_center_button"
     }
 
     public enum SelectGame {

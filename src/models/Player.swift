@@ -423,6 +423,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         if let state {
             state.shotsFired += 1
         }
+        Task { @MainActor in _ = GameCenterManager.shared.record(shotsFired: 1) }
     }
 
     /// Plays the stationary firing animation and spawns a ``Bullet`` immediately on frame 1.

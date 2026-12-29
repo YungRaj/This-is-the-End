@@ -84,10 +84,12 @@ final class ThisIsTheEndUITests: XCTestCase {
 
         let soundToggle = app.buttons[AccessibilityID.SettingsMenu.soundToggle]
         let hapticsToggle = app.buttons[AccessibilityID.SettingsMenu.hapticsToggle]
+        let gameCenterButton = app.buttons[AccessibilityID.SettingsMenu.gameCenterButton]
         let backButton = app.buttons[AccessibilityID.SettingsMenu.backButton]
 
         XCTAssertTrue(soundToggle.waitForExistence(timeout: 5.0))
         XCTAssertTrue(hapticsToggle.exists)
+        XCTAssertTrue(gameCenterButton.exists)
 
         let initialSound = soundToggle.value as? String
         soundToggle.tap()

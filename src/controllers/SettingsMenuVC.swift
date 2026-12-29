@@ -12,8 +12,10 @@ class SettingsMenuVC: UIViewController {
     private var backButton = UIButton(type: .custom)
     private var soundButton = UIButton(type: .custom)
     private var hapticsButton = UIButton(type: .custom)
+    private var gameCenterButton = UIButton(type: .custom)
     private var soundLabelView = UIImageView()
     private var hapticsLabelView = UIImageView()
+    private var gameCenterLabelView = UIImageView()
     private var tapGesture: UITapGestureRecognizer?
     private var line1 = CALayer()
     private var line2 = CALayer()
@@ -91,15 +93,18 @@ class SettingsMenuVC: UIViewController {
         view.addSubview(titleView)
 
         let toggleW = size.width * 0.54
-        let toggleH = size.height * 0.16
+        let toggleH = size.height * 0.145
         let toggleX = (size.width - toggleW) * 0.5
 
-        configureToggle(soundButton, labelView: soundLabelView, frame: CGRect(x: toggleX, y: size.height * 0.34, width: toggleW, height: toggleH), buttonImg: buttonImg)
-        configureToggle(hapticsButton, labelView: hapticsLabelView, frame: CGRect(x: toggleX, y: size.height * 0.56, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        configureToggle(soundButton, labelView: soundLabelView, frame: CGRect(x: toggleX, y: size.height * 0.28, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        configureToggle(hapticsButton, labelView: hapticsLabelView, frame: CGRect(x: toggleX, y: size.height * 0.47, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        configureToggle(gameCenterButton, labelView: gameCenterLabelView, frame: CGRect(x: toggleX, y: size.height * 0.66, width: toggleW, height: toggleH), buttonImg: buttonImg)
         soundButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.soundToggle
         hapticsButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.hapticsToggle
+        gameCenterButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.gameCenterButton
         view.addSubview(soundButton)
         view.addSubview(hapticsButton)
+        view.addSubview(gameCenterButton)
         refreshToggleTitles()
     }
 
@@ -140,6 +145,10 @@ class SettingsMenuVC: UIViewController {
         )
         hapticsButton.layer.borderColor = hapticsColor.cgColor
         hapticsButton.accessibilityValue = settings.hapticsEnabled ? "ON" : "OFF"
+
+        let gcColor: UIColor = GameCenterManager.shared.isAuthenticated ? .cyan : UIColor(white: 0.72, alpha: 1.0)
+        gameCenterLabelView.image = RetroScanlineFont.render("GAME CENTER", height: labelH, color: gcColor)
+        gameCenterButton.layer.borderColor = gcColor.cgColor
     }
 
     private func mainMenuViewController() -> MainMenuViewController? {
@@ -170,6 +179,19 @@ class SettingsMenuVC: UIViewController {
             PlayerSettings.shared.savePlayerSettings()
             refreshToggleTitles()
             PlayerSettings.shared.triggerHaptic(.medium)
+            return
+        }
+        if gameCenterButton.frame.contains(point) {
+            SoundEngine.shared.play(.coin)
+            if !GameCenterManager.shared.presentDashboard(from: self) {
+                let alert = UIAlertController(
+                    title: "Game Center",
+                    message: "Sign in to Game Center in iOS Settings to view Leaderboards and Achievements.",
+                    preferredStyle: .alert
+                )
+                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                present(alert, animated: true)
+            }
             return
         }
         if backButton.frame.contains(point), let parentVC = parent {

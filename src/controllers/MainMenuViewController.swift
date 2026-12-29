@@ -90,25 +90,12 @@ class MainMenuViewController: UIViewController {
         }
     }
 
-    /// Authenticates `GKLocalPlayer.local` with Game Center and updates ``TITEViewController/gameCenterEnabled``.
+    /// Authenticates `GKLocalPlayer.local` via ``GameCenterManager`` and updates ``TITEViewController/gameCenterEnabled``.
     private func authenticateLocalPlayer() {
-        let localPlayer = GKLocalPlayer.local
-        let rootVC = parent as? TITEViewController
-
-        localPlayer.authenticateHandler = { [weak self, weak rootVC] viewController, _ in
-            if let viewController {
-                self?.present(viewController, animated: true)
-            } else if GKLocalPlayer.local.isAuthenticated {
-                rootVC?.gameCenterEnabled = true
-                GKLocalPlayer.local.loadDefaultLeaderboardIdentifier { _, error in
-                    if let error {
-                        NSLog("%@", error.localizedDescription)
-                    }
-                }
-            } else {
-                rootVC?.gameCenterEnabled = false
-            }
-        }
+        GameCenterManager.shared.authenticate(
+            presentingFrom: self,
+            rootVC: parent as? TITEViewController
+        )
     }
 
     /// Advances the 11-frame title screen animation (`mm1.png`–`mm11.png`) and returns the next frame.

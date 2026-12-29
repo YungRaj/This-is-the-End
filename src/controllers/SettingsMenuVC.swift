@@ -12,9 +12,11 @@ class SettingsMenuVC: UIViewController {
     private var backButton = UIButton(type: .custom)
     private var soundButton = UIButton(type: .custom)
     private var hapticsButton = UIButton(type: .custom)
+    private var difficultyButton = UIButton(type: .custom)
     private var gameCenterButton = UIButton(type: .custom)
     private var soundLabelView = UIImageView()
     private var hapticsLabelView = UIImageView()
+    private var difficultyLabelView = UIImageView()
     private var gameCenterLabelView = UIImageView()
     private var tapGesture: UITapGestureRecognizer?
     private var line1 = CALayer()
@@ -92,18 +94,21 @@ class SettingsMenuVC: UIViewController {
         )
         view.addSubview(titleView)
 
-        let toggleW = size.width * 0.54
-        let toggleH = size.height * 0.145
+        let toggleW = size.width * 0.56
+        let toggleH = size.height * 0.125
         let toggleX = (size.width - toggleW) * 0.5
 
-        configureToggle(soundButton, labelView: soundLabelView, frame: CGRect(x: toggleX, y: size.height * 0.28, width: toggleW, height: toggleH), buttonImg: buttonImg)
-        configureToggle(hapticsButton, labelView: hapticsLabelView, frame: CGRect(x: toggleX, y: size.height * 0.47, width: toggleW, height: toggleH), buttonImg: buttonImg)
-        configureToggle(gameCenterButton, labelView: gameCenterLabelView, frame: CGRect(x: toggleX, y: size.height * 0.66, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        configureToggle(soundButton, labelView: soundLabelView, frame: CGRect(x: toggleX, y: size.height * 0.24, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        configureToggle(hapticsButton, labelView: hapticsLabelView, frame: CGRect(x: toggleX, y: size.height * 0.40, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        configureToggle(difficultyButton, labelView: difficultyLabelView, frame: CGRect(x: toggleX, y: size.height * 0.56, width: toggleW, height: toggleH), buttonImg: buttonImg)
+        configureToggle(gameCenterButton, labelView: gameCenterLabelView, frame: CGRect(x: toggleX, y: size.height * 0.72, width: toggleW, height: toggleH), buttonImg: buttonImg)
         soundButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.soundToggle
         hapticsButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.hapticsToggle
+        difficultyButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.difficultyToggle
         gameCenterButton.accessibilityIdentifier = AccessibilityID.SettingsMenu.gameCenterButton
         view.addSubview(soundButton)
         view.addSubview(hapticsButton)
+        view.addSubview(difficultyButton)
         view.addSubview(gameCenterButton)
         refreshToggleTitles()
     }
@@ -146,6 +151,20 @@ class SettingsMenuVC: UIViewController {
         hapticsButton.layer.borderColor = hapticsColor.cgColor
         hapticsButton.accessibilityValue = settings.hapticsEnabled ? "ON" : "OFF"
 
+        let diffColor: UIColor
+        switch settings.difficulty {
+        case .normal: diffColor = RetroScanlineFont.neonGreen
+        case .veteran: diffColor = .yellow
+        case .nightmare: diffColor = .orange
+        }
+        difficultyLabelView.image = RetroScanlineFont.render(
+            "MODE: \(settings.difficulty.displayName)",
+            height: labelH,
+            color: diffColor
+        )
+        difficultyButton.layer.borderColor = diffColor.cgColor
+        difficultyButton.accessibilityValue = settings.difficulty.displayName
+
         let gcColor: UIColor = GameCenterManager.shared.isAuthenticated ? .cyan : UIColor(white: 0.72, alpha: 1.0)
         gameCenterLabelView.image = RetroScanlineFont.render("GAME CENTER", height: labelH, color: gcColor)
         gameCenterButton.layer.borderColor = gcColor.cgColor
@@ -179,6 +198,14 @@ class SettingsMenuVC: UIViewController {
             PlayerSettings.shared.savePlayerSettings()
             refreshToggleTitles()
             PlayerSettings.shared.triggerHaptic(.medium)
+            return
+        }
+        if difficultyButton.frame.contains(point) {
+            PlayerSettings.shared.difficulty = PlayerSettings.shared.difficulty.next()
+            PlayerSettings.shared.savePlayerSettings()
+            refreshToggleTitles()
+            SoundEngine.shared.play(.coin)
+            PlayerSettings.shared.triggerHaptic(.light)
             return
         }
         if gameCenterButton.frame.contains(point) {

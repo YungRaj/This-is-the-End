@@ -630,8 +630,9 @@ class Enemy: SKSpriteNode, MovingObject {
         let spec = EnemySpec.spec(for: kind)
         self.spec = spec
         self.enemyType = spec.enemyType
-        self.health = spec.maxHealth
-        self.maxHP = spec.maxHealth
+        let scaledHP = PlayerSettings.shared.difficulty.scaledEnemyHP(spec.maxHealth)
+        self.health = scaledHP
+        self.maxHP = scaledHP
         self.attackPower = spec.attackPower
         self.canJump = spec.canJumpGaps
 
@@ -1351,13 +1352,14 @@ class Enemy: SKSpriteNode, MovingObject {
         bullet.physicsBody?.contactTestBitMask = PhysicsCategory.platform | PhysicsCategory.block | PhysicsCategory.player
 
         let localSpawn = CGPoint(x: position.x + facing * (size.width * 0.48), y: position.y + yOffset)
+        let projSpeed = spec.projectileSpeed * PlayerSettings.shared.difficulty.projectileSpeedMultiplier
         let sceneSpawn = parentNode.convert(localSpawn, to: gameScene)
         gameScene.registerEnemyBullet(bullet)
-        bullet.shoot(at: sceneSpawn, direction: facing, speed: spec.projectileSpeed)
+        bullet.shoot(at: sceneSpawn, direction: facing, speed: projSpeed)
         if angle != 0, bullet.physicsBody?.categoryBitMask == PhysicsCategory.enemyBullet {
             bullet.physicsBody?.velocity = CGVector(
-                dx: facing * spec.projectileSpeed * cos(angle),
-                dy: spec.projectileSpeed * sin(angle)
+                dx: facing * projSpeed * cos(angle),
+                dy: projSpeed * sin(angle)
             )
             bullet.zRotation = -facing * angle
         }

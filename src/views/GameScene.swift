@@ -36,6 +36,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
     private var didCompleteLevel: Bool = false
     /// Active respawn point in ``level`` coordinates (starts at `playerSpawn`, updated by checkpoints).
     private var activeCheckpointPos: CGPoint = .zero
+    /// Active world-specific environmental hazard controller (ice slide, sandstorms, magma, lasers, meteors).
+    var worldHazardController: WorldHazardController?
     /// Moving hover platforms tracked each frame so Storm Six rides them smoothly.
     private var movingPlatformTrackers: [MovingPlatformTracker] = []
     /// Gameplay clock (seconds) driving every moving platform's deterministic motion curve.
@@ -709,10 +711,16 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         powerUpStatusLabel = statusLabel
 
         let mods = BadgeModifiers.from()
-        if let state, state.health >= 100 && mods.maxHealth > state.health {
-            state.health = mods.maxHealth
+        let difficulty = PlayerSettings.shared.difficulty
+        if let state {
+            if !difficulty.carriesOverHealth || state.health <= 0 {
+                state.health = mods.maxHealth
+            } else if state.health >= 100 && mods.maxHealth > state.health {
+                state.health = mods.maxHealth
+            }
         }
         player.usedLastStandThisStage = false
+        worldHazardController = WorldHazardController(world: loaded.world)
 
         NotificationCenter.default.addObserver(
             self,
@@ -1496,6 +1504,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             driveDemoPlay()
         }
         player.action()
+        worldHazardController?.update(dt: dt, in: self, player: player)
         updateBackgroundRing()
         streamEnemiesInWindow()
         trashEnemyBullets()
@@ -1569,7 +1578,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             showFloatingText("CHECKPOINT!", at: cp.position, color: .green)
             return
         } else if playerNode != nil, let hazard = hazardNode {
-            player.takeDamage(25, fromX: hazard.position.x)
+            let baseDmg: Int32 = (hazard.name == "worldHazard") ? 20 : 25
+            let scaledDmg = PlayerSettings.shared.difficulty.scaledHazardDamage(baseDmg)
+            player.takeDamage(scaledDmg, fromX: hazard.position.x)
             shakeCamera(intensity: 6)
             return
         } else if let enemyBullet = enemyBulletNode as? Bullet {

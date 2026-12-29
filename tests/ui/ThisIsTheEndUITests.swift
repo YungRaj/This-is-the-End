@@ -84,11 +84,13 @@ final class ThisIsTheEndUITests: XCTestCase {
 
         let soundToggle = app.buttons[AccessibilityID.SettingsMenu.soundToggle]
         let hapticsToggle = app.buttons[AccessibilityID.SettingsMenu.hapticsToggle]
+        let difficultyToggle = app.buttons[AccessibilityID.SettingsMenu.difficultyToggle]
         let gameCenterButton = app.buttons[AccessibilityID.SettingsMenu.gameCenterButton]
         let backButton = app.buttons[AccessibilityID.SettingsMenu.backButton]
 
         XCTAssertTrue(soundToggle.waitForExistence(timeout: 5.0))
         XCTAssertTrue(hapticsToggle.exists)
+        XCTAssertTrue(difficultyToggle.exists)
         XCTAssertTrue(gameCenterButton.exists)
 
         let initialSound = soundToggle.value as? String
@@ -104,6 +106,14 @@ final class ThisIsTheEndUITests: XCTestCase {
         // Restore original Haptics state
         hapticsToggle.tap()
         XCTAssertEqual(hapticsToggle.value as? String, initialHaptics)
+
+        // Cycle difficulty through all 3 modes and return to initial value
+        let initialDifficulty = difficultyToggle.value as? String
+        difficultyToggle.tap()
+        XCTAssertNotEqual(difficultyToggle.value as? String, initialDifficulty)
+        difficultyToggle.tap()
+        difficultyToggle.tap()
+        XCTAssertEqual(difficultyToggle.value as? String, initialDifficulty)
         saveScreenshot("03_settings_menu.png")
 
         backButton.tap()

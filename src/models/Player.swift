@@ -231,6 +231,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         let speedMultiplier: CGFloat = (speedBoostTimer > 0 ? 1.28 : 1.0) * badgeMods.moveSpeedMultiplier
         let moveSpeed = (scene.size.width / 5.0) * (18 * kFrameRate / 667) * speedMultiplier
 
+        let windPush = scene.worldHazardController?.horizontalWindPush(isStanding: isStanding) ?? 0
         if knockbackTimer > 0 {
             physicsBody?.affectedByGravity = true
             knockbackTimer = max(0, knockbackTimer - dt)
@@ -239,9 +240,9 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             physicsBody?.affectedByGravity = true
             if isOnSlope && jumpLaunchTimer <= 0 {
                 let targetVy = moveSpeed * slopeRatio + (slopeRatio >= 0 ? 6.0 : -18.0)
-                physicsBody?.velocity = CGVector(dx: moveSpeed, dy: targetVy)
+                physicsBody?.velocity = CGVector(dx: moveSpeed + windPush, dy: targetVy)
             } else {
-                physicsBody?.velocity = CGVector(dx: moveSpeed, dy: playerVelocityY)
+                physicsBody?.velocity = CGVector(dx: moveSpeed + windPush, dy: playerVelocityY)
             }
         } else if isLeftSelected && !isRightSelected {
             xScale = -1.0
@@ -249,9 +250,9 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             if isOnSlope && jumpLaunchTimer <= 0 {
                 let dx = -moveSpeed
                 let targetVy = dx * slopeRatio + (dx * slopeRatio >= 0 ? 6.0 : -18.0)
-                physicsBody?.velocity = CGVector(dx: dx, dy: targetVy)
+                physicsBody?.velocity = CGVector(dx: dx + windPush, dy: targetVy)
             } else {
-                physicsBody?.velocity = CGVector(dx: -moveSpeed, dy: playerVelocityY)
+                physicsBody?.velocity = CGVector(dx: -moveSpeed + windPush, dy: playerVelocityY)
             }
         } else if !isLeftSelected && !isRightSelected {
             if isOnSlope && jumpLaunchTimer <= 0 {
@@ -260,7 +261,12 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
                 physicsBody?.velocity = .zero
             } else {
                 physicsBody?.affectedByGravity = true
-                physicsBody?.velocity = CGVector(dx: 0, dy: playerVelocityY)
+                let currentDx = physicsBody?.velocity.dx ?? 0
+                if isStanding, let iceDamping = scene.worldHazardController?.iceSlideDamping, abs(currentDx) > 8.0 {
+                    physicsBody?.velocity = CGVector(dx: currentDx * iceDamping + windPush, dy: playerVelocityY)
+                } else {
+                    physicsBody?.velocity = CGVector(dx: windPush, dy: playerVelocityY)
+                }
             }
         }
 

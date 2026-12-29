@@ -28,6 +28,7 @@ class InterruptGameMenuVC: UIViewController {
     private var saveAndQuit: UIButton?
     private var quit: UIButton?
     private var store: UIButton?
+    private var loadoutButtons: [UIButton] = []
 
     /// Initializes the overlay configured for `mode`.
     /// - Parameter mode: Whether to show the pause, game-over, or completion menu.
@@ -299,7 +300,7 @@ class InterruptGameMenuVC: UIViewController {
 
         if let store {
             store.frame = CGRect(
-                x: frame.width / 2 - frame.width / 16,
+                x: frame.width * 0.79,
                 y: frame.height / 1.25 - frame.height / 12,
                 width: frame.width / 8,
                 height: frame.height / 6
@@ -313,6 +314,46 @@ class InterruptGameMenuVC: UIViewController {
                 .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
             storeIcon.frame = CGRect(x: sf.width / 4, y: sf.height / 4, width: sf.width / 1.8, height: sf.height / 2.25)
             store.layer.addSublayer(storeIcon)
+        }
+
+        // Compact Loadout bar at bottom-left of Pause panel to pop owned StoreWallet power-ups mid-stage.
+        loadoutButtons.forEach { $0.removeFromSuperview() }
+        loadoutButtons = []
+        let types = PowerUpType.allCases
+        let barW = frame.width * 0.67
+        let barGap: CGFloat = 6
+        let btnW = (barW - barGap * CGFloat(types.count - 1)) / CGFloat(types.count)
+        let btnH = frame.height / 6
+        let barX = frame.width / 12
+        let barY = frame.height / 1.25 - frame.height / 12
+
+        for (idx, type) in types.enumerated() {
+            let count = StoreWallet.shared.powerUpCount(for: type)
+            let btn = UIButton(type: .custom)
+            btn.tag = type.rawValue
+            btn.frame = CGRect(x: barX + CGFloat(idx) * (btnW + barGap), y: barY, width: btnW, height: btnH)
+            btn.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.18, alpha: 0.95)
+            btn.layer.borderWidth = 1.5
+            btn.layer.borderColor = (count > 0 ? UIColor.cyan : UIColor.darkGray).cgColor
+            btn.alpha = count > 0 ? 1.0 : 0.45
+
+            let icon = UIImageView(image: UIImage(named: "\(type.assetName)1.png"))
+            icon.contentMode = .scaleAspectFit
+            icon.layer.magnificationFilter = .nearest
+            icon.frame = CGRect(x: 4, y: btnH * 0.16, width: btnH * 0.68, height: btnH * 0.68)
+            icon.isUserInteractionEnabled = false
+            btn.addSubview(icon)
+
+            let lbl = UILabel(frame: CGRect(x: icon.frame.maxX + 2, y: 0, width: btnW - icon.frame.maxX - 4, height: btnH))
+            lbl.text = "x\(count)"
+            lbl.font = UIFont(name: "Courier-Bold", size: max(10, btnH * 0.40))
+            lbl.textColor = count > 0 ? .yellow : .lightGray
+            lbl.textAlignment = .center
+            lbl.isUserInteractionEnabled = false
+            btn.addSubview(lbl)
+
+            interruptView.addSubview(btn)
+            loadoutButtons.append(btn)
         }
     }
 
@@ -355,6 +396,17 @@ class InterruptGameMenuVC: UIViewController {
                 InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
                     self?.loadGameMenu()
                 }
+            } else if let tapped = loadoutButtons.first(where: { $0.frame.contains(point) }),
+                      let type = PowerUpType(rawValue: tapped.tag),
+                      StoreWallet.shared.consumePowerUp(type) {
+                NotificationCenter.default.post(name: .useStoredPowerUp, object: type.rawValue)
+                let transition = CATransition()
+                transition.duration = 0.35
+                transition.type = .fade
+                view.window?.layer.add(transition, forKey: nil)
+                view.removeFromSuperview()
+                removeFromParent()
+                NotificationCenter.default.post(name: .gameResume, object: nil)
             }
         } else if mode == .gameOver || mode == .levelCompleted || mode == .worldCompleted {
             if let continueGame, continueGame.frame.contains(point), let parentVC = parent {
@@ -408,6 +460,17 @@ class InterruptGameMenuVC: UIViewController {
                 InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
                     self?.loadGameMenu()
                 }
+            } else if let tapped = loadoutButtons.first(where: { $0.frame.contains(point) }),
+                      let type = PowerUpType(rawValue: tapped.tag),
+                      StoreWallet.shared.consumePowerUp(type) {
+                NotificationCenter.default.post(name: .useStoredPowerUp, object: type.rawValue)
+                let transition = CATransition()
+                transition.duration = 0.35
+                transition.type = .fade
+                view.window?.layer.add(transition, forKey: nil)
+                view.removeFromSuperview()
+                removeFromParent()
+                NotificationCenter.default.post(name: .gameResume, object: nil)
             }
         }
     }

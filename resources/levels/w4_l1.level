@@ -71,7 +71,12 @@ B 90 1 wood 1
 E 92 1 giantHornet
 P 95 1 2
 C 95 4 2
-P 98 0 14
-E 100 1 missileBot
-E 103 1 camoSniper
-C 105 3 2
+# Jungle temple steps -> mossy crest -> sweeping decline
+P 98 0 2
+ST 100 1 2 1 1
+P 102 2 2
+C 102 4 2
+E 103 3 camoSniper
+S 104 2 0 2
+P 106 0 6
+C 106 3 2

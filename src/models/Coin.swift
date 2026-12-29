@@ -32,8 +32,9 @@ class Coin: SKSpriteNode, CollectableItem {
     /// Increments the active game state's coin count and plays the sparkle removal animation.
     func activate() {
         if let scene = self.scene as? GameScene, let state = scene.state {
-            state.coins += 1
-            StoreWallet.shared.addCoins(1)
+            let gain = 1 + BadgeModifiers.from().bonusCoinsPerPickup
+            state.coins += gain
+            StoreWallet.shared.addCoins(Int(gain))
             ParticleFX.spawnCoinBurst(in: scene.level, at: position)
         }
         SoundEngine.shared.play(.coin)

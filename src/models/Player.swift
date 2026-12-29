@@ -75,6 +75,12 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
     private var knockbackTimer: TimeInterval = 0
     /// Brief post-takeoff window (seconds) so landing detection does not cancel a jump on frame 1.
     private var jumpLaunchTimer: TimeInterval = 0
+    /// Remaining seconds of `dodgeAttack` double-damage burst after a `closeCall` dodge.
+    var dodgeAttackTimer: TimeInterval = 0
+    /// Accumulator for `restoreHealth` badge passive HP regeneration.
+    private var autoRegenAccumulator: TimeInterval = 0
+    /// Tracks whether `lastStand` badge has already prevented a fatal hit this stage.
+    var usedLastStandThisStage: Bool = false
     private var achievements: [Achievement] = []
 
     /// Loads Storm Six's default standing texture from the app bundle.
@@ -165,8 +171,18 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
         if speedBoostTimer > 0 { speedBoostTimer = max(0, speedBoostTimer - dt) }
         if jumpBoostTimer > 0 { jumpBoostTimer = max(0, jumpBoostTimer - dt) }
+        if dodgeAttackTimer > 0 { dodgeAttackTimer = max(0, dodgeAttackTimer - dt) }
         if jumpPadGraceTimer > 0 { jumpPadGraceTimer = max(0, jumpPadGraceTimer - dt) }
         if jumpLaunchTimer > 0 { jumpLaunchTimer = max(0, jumpLaunchTimer - dt) }
+
+        let badgeMods = BadgeModifiers.from()
+        if badgeMods.hasAutoRegen, let state, state.health > 0, state.health < badgeMods.maxHealth {
+            autoRegenAccumulator += dt
+            if autoRegenAccumulator >= 3.0 {
+                autoRegenAccumulator = 0
+                state.health = min(badgeMods.maxHealth, state.health + 1)
+            }
+        }
 
         // Exact foot-sensor box cast in scene coordinates: detects static platforms, blocks,
         // crumbling bridges, AND SKAction-moved ferries — and NEVER triggers in mid-air at jump apex!
@@ -212,7 +228,7 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
 
         let isRightSelected = scene.rightButton.isSelected
         let isLeftSelected = scene.leftButton.isSelected
-        let speedMultiplier: CGFloat = speedBoostTimer > 0 ? 1.28 : 1.0
+        let speedMultiplier: CGFloat = (speedBoostTimer > 0 ? 1.28 : 1.0) * badgeMods.moveSpeedMultiplier
         let moveSpeed = (scene.size.width / 5.0) * (18 * kFrameRate / 667) * speedMultiplier
 
         if knockbackTimer > 0 {
@@ -374,11 +390,14 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
     private func spawnBullet() {
         guard let parentNode = parent, let grandParent = parentNode.parent else { return }
 
+        let badgeMods = BadgeModifiers.from()
+        let baseDamage: Int32 = hasRifle ? 2 : 1
+        let bulletDamage = badgeMods.scaledBulletDamage(base: baseDamage, dodgeAttackActive: dodgeAttackTimer > 0)
         let bullet = Bullet(
             name: "player_bullet",
             size: CGSize(width: size.height / 4, height: size.height / 6),
             isEnemyBullet: false,
-            damage: hasRifle ? 2 : 1
+            damage: bulletDamage
         )
         bullet.delegate = self
         bullet.xScale = xScale
@@ -475,7 +494,8 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
         if let v = physicsBody?.velocity, v.dy < 0 {
             physicsBody?.velocity = CGVector(dx: v.dx, dy: 0)
         }
-        let jumpScale: CGFloat = jumpBoostTimer > 0 ? 1.18 : 1.0
+        let badgeMods = BadgeModifiers.from()
+        let jumpScale: CGFloat = (jumpBoostTimer > 0 ? 1.18 : 1.0) * badgeMods.jumpImpulseMultiplier
         let impulse = CGVector(dx: 0, dy: (scene.size.height / 1.12) * jumpScale)
 
         let startJump = (1...2).map { SKTexture(imageNamed: "stormSix_jumpingP_\($0)") }
@@ -542,8 +562,38 @@ class Player: SKSpriteNode, MovingObject, BulletDelegate {
             return
         }
 
+        let badgeMods = BadgeModifiers.from()
         let currentHealth = state?.health ?? 100
-        let remaining = max(0, currentHealth - amount)
+
+        // Close Call badge: chance to dodge incoming attacks at low HP (triggering Dodge Attack burst).
+        if badgeMods.lowHealthDodgeChance > 0 && currentHealth <= 35 && Double.random(in: 0..<1) < badgeMods.lowHealthDodgeChance {
+            isInvulnerable = true
+            if badgeMods.hasDodgeAttack {
+                dodgeAttackTimer = 3.0
+            }
+            if let scene = self.scene as? GameScene {
+                scene.showFloatingText(badgeMods.hasDodgeAttack ? "DODGE + 2X ATK!" : "CLOSE CALL!", at: position, color: .yellow)
+            }
+            SoundEngine.shared.play(.coin)
+            run(SKAction.sequence([
+                SKAction.wait(forDuration: 0.5),
+                SKAction.run { [weak self] in self?.isInvulnerable = false },
+            ]), withKey: "invulnerability")
+            return
+        }
+
+        let scaledAmount = badgeMods.scaledIncomingDamage(raw: amount)
+        var remaining = max(0, currentHealth - scaledAmount)
+
+        // Last Stand badge: survive one fatal hit per stage with 1 HP + brief invulnerability.
+        if remaining <= 0 && badgeMods.hasLastStand && !usedLastStandThisStage {
+            usedLastStandThisStage = true
+            remaining = 1
+            if let scene = self.scene as? GameScene {
+                scene.showFloatingText("LAST STAND!", at: position, color: .yellow)
+            }
+        }
+
         state?.health = remaining
 
         if remaining <= 0 {

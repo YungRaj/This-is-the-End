@@ -71,20 +71,22 @@ class PowerUp: SKSpriteNode, CollectableItem {
     func activate() {
         if let scene = self.scene as? GameScene {
             scene.state?.addPowerUp(self)
+            let mods = BadgeModifiers.from()
+            let boostDuration = 15.0 * mods.powerUpDurationMultiplier
             switch type {
             case .attack:
                 scene.player.hasRifle = true
                 scene.showFloatingText("RIFLE UPGRADE!", at: position, color: .cyan)
             case .health:
                 if let state = scene.state {
-                    state.health = min(100, state.health + 35)
+                    state.health = min(mods.maxHealth, state.health + 35)
                 }
                 scene.showFloatingText("+35 HP!", at: position, color: .green)
             case .run:
-                scene.player.speedBoostTimer = 15.0
+                scene.player.speedBoostTimer = boostDuration
                 scene.showFloatingText("TURBO SPEED!", at: position, color: .yellow)
             case .jump:
-                scene.player.jumpBoostTimer = 15.0
+                scene.player.jumpBoostTimer = boostDuration
                 scene.showFloatingText("HYPER JUMP!", at: position, color: .orange)
             case .defense:
                 scene.player.activateShield(hits: 2)

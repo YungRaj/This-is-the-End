@@ -708,6 +708,19 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         addChild(statusLabel)
         powerUpStatusLabel = statusLabel
 
+        let mods = BadgeModifiers.from()
+        if let state, state.health >= 100 && mods.maxHealth > state.health {
+            state.health = mods.maxHealth
+        }
+        player.usedLastStandThisStage = false
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleUseStoredPowerUp(_:)),
+            name: .useStoredPowerUp,
+            object: nil
+        )
+
         // Bottom-center Stage Progress Mini-Bar (Spawn -> Checkpoint -> Exit Portal).
         levelStartX = initialSpawn.x
         levelGoalX = max(initialSpawn.x + 1, goalBase.x)
@@ -1578,7 +1591,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
                 } else if enemy.spec.kind == .bossV || enemy.maxHP >= 4 {
                     // Bosses and armored enemies only take damage from a stomp.
                     SoundEngine.shared.play(.stomp)
-                    if enemy.takeDamage(enemy.spec.kind == .bossV ? 2 : 1, fromX: player.position.x) {
+                    let baseStomp: Int32 = (enemy.spec.kind == .bossV ? 2 : 1)
+                    let stompDmg = baseStomp * BadgeModifiers.from().stompDamageMultiplier
+                    if enemy.takeDamage(stompDmg, fromX: player.position.x) {
                         recordEnemyKill(enemy, stomped: true)
                     }
                 } else {
@@ -1765,7 +1780,34 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         removeFromParent()
     }
 
+    @objc private func handleUseStoredPowerUp(_ notification: Notification) {
+        guard let raw = notification.object as? Int, let type = PowerUpType(rawValue: raw) else { return }
+        let mods = BadgeModifiers.from()
+        let boostDuration = 15.0 * mods.powerUpDurationMultiplier
+        switch type {
+        case .attack:
+            player.hasRifle = true
+            showFloatingText("LOADOUT: RIFLE!", at: player.position, color: .cyan)
+        case .health:
+            if let state {
+                state.health = min(mods.maxHealth, state.health + 35)
+            }
+            showFloatingText("LOADOUT: +35 HP!", at: player.position, color: .green)
+        case .defense:
+            player.activateShield(hits: 2)
+            showFloatingText("LOADOUT: SHIELD!", at: player.position, color: .cyan)
+        case .jump:
+            player.jumpBoostTimer = boostDuration
+            showFloatingText("LOADOUT: HYPER JUMP!", at: player.position, color: .orange)
+        case .run:
+            player.speedBoostTimer = boostDuration
+            showFloatingText("LOADOUT: TURBO SPEED!", at: player.position, color: .yellow)
+        }
+        SoundEngine.shared.play(.powerUp)
+    }
+
     deinit {
+        NotificationCenter.default.removeObserver(self)
         cleanUpGameScene()
     }
 }

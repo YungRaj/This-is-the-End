@@ -40,12 +40,14 @@ B 71 15 mystery 1
 E 71 10 taserBot
 E 72 3 duneScorpion
 C 74 5 1
-P 75 2 21
-B 78 3 metal 1
-J 80 3
-C 81 10 3
-E 82 3 missileBot
-H 84 3 1
+# Sweeping desert dune incline -> sandstone ridge -> descending steps
+P 75 2 3
+S 78 2 4 3
+C 78 6 3
+P 81 4 3
+E 82 5 missileBot
+ST 84 3 2 -1 1
+P 86 2 10
 E 86 3 missileBot
 E 89 3 duneScorpion
 
@@ -54,7 +56,7 @@ E 10 1 desertVulture
 E 28 5 sandWorm
 E 48 3 desertVulture
 E 64 3 sandWorm
-E 78 3 desertVulture
+E 81 5 desertVulture
 E 87 3 sandWorm
 
 # === Celestial sky-stalker ===

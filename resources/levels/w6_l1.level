@@ -46,7 +46,12 @@ E 79 3 bioBrute
 E 83 3 sentinelOrb
 M 87 2 2 2 0 2.8
 C 88 5 2
-P 93 2 19
-H 97 3 1
-E 99 3 sentinelOrb
-E 102 3 bioBrute
+# Orbital bulkhead stairs -> command deck -> metal docking ramp
+P 93 2 4
+ST 97 3 2 1 1
+P 99 4 3
+C 99 6 3
+E 99 5 sentinelOrb
+S 102 4 2 3
+P 105 2 7
+E 105 3 bioBrute

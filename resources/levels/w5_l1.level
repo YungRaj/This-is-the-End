@@ -54,7 +54,12 @@ H 86 1 1
 E 89 1 miningMech
 P 96 1 2
 C 96 4 2
-P 99 0 13
-E 101 1 magmaCrawler
-E 104 1 miningMech
-C 106 3 2
+# Volcanic quarry incline -> basalt crest -> descending steps
+P 99 0 2
+S 101 0 2 2
+C 101 4 2
+P 103 2 2
+E 104 3 miningMech
+ST 105 1 2 -1 1
+P 107 0 5
+C 107 3 2

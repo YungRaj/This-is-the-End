@@ -58,6 +58,8 @@ extension Notification.Name {
     static let gameHealth = Notification.Name("health")
     /// Posted by ``InterruptGameMenuVC`` to unpause gameplay.
     static let gameResume = Notification.Name("resumeGame")
+    /// Posted by ``InterruptGameMenuVC`` when the user activates a stored Power-Up from the Pause Loadout bar.
+    static let useStoredPowerUp = Notification.Name("useStoredPowerUp")
     /// Posted by ``GameScene`` when the player dies or falls out of bounds.
     static let gameOver = Notification.Name("gameOver")
     /// Posted by ``GameScene`` when gameplay is paused.

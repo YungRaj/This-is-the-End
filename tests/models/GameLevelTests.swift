@@ -199,4 +199,12 @@ final class GameLevelTests: XCTestCase {
         XCTAssertTrue(level.grid.isSolid(col: 16, row: 2))
         XCTAssertTrue(level.grid.isSolid(col: 18, row: 3))
     }
+
+    func testEveryCampaignWorldIncludesSlopedOrSteppedTerrain() {
+        for world in 1...GameLevel.finalWorld {
+            let levels = (1...3).map { GameLevel.load(world: world, level: $0) }
+            let hasSlopesOrSteps = levels.contains { !$0.slopes.isEmpty || !$0.steps.isEmpty }
+            XCTAssertTrue(hasSlopesOrSteps, "Expected World \(world) to feature slopes or stepped terrain")
+        }
+    }
 }

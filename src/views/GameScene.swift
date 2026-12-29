@@ -186,7 +186,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             SKTexture(imageNamed: hasPanels ? "\(loaded.backgroundSet)-\(i).png" : "\(loaded.backgroundSet).png")
         }
         backgroundRing = []
-        let bgPanelSize = CGSize(width: size.width, height: size.height * 1.15)
+        let bgPanelSize = CGSize(width: size.width + 1.0, height: size.height * 1.15)
         for i in 0..<3 {
             let panel = SKSpriteNode(texture: bgTextures[i], color: .clear, size: bgPanelSize)
             panel.position = CGPoint(x: -size.width / 2 + CGFloat(i) * size.width, y: 0)
@@ -1087,30 +1087,32 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         }
         fireButton.isSelected = enemyAhead || crateAhead
 
-        // Spiked ground enemies (e.g. iceCrawler, magmaCrawler, duneScorpion) hurt if stomped:
-        // hold ground and gun them down from range instead of running/jumping onto their backs.
+        // Spiked ground enemies (e.g. iceCrawler, magmaCrawler, duneScorpion, sporeStalker) hurt if stomped:
+        // hold ground briefly to gun them down when we have clear line-of-sight, then advance & vault if still alive.
         let spikedEnemyAhead: Enemy? = activeEnemies.first { (e: Enemy) -> Bool in
             guard e.state != .dead, e.spec.isSpiked else { return false }
             guard e.spec.behavior != .flyer else { return false }
             let dx = e.position.x - player.position.x
             let dy = abs(e.position.y - player.position.y)
-            return dx > 0 && dx < tw * 4.2 && dy < th * 3.5
+            guard dx > 0 && dx < tw * 3.2 && dy < th * 2.2 else { return false }
+            let enemyCol = Int(floor((e.position.x - gridOrigin.x) / tw))
+            return grid.hasHorizontalLineOfSight(fromCol: col, toCol: enemyCol, row: feetRow)
         }
         if let spiked = spikedEnemyAhead, player.isStanding {
             let dx = spiked.position.x - player.position.x
             fireButton.isSelected = true
-            demoLastProgressX = player.position.x
-            demoStuckFrames = 0
-            if dx > tw * 1.15 {
-                // Hold position facing right and blast the spiked enemy before it closes in.
+            demoStuckFrames += 1
+            if dx > tw * 1.15 && demoStuckFrames < 72 {
+                // Hold position facing right for up to ~1.2s to gun down the spiked enemy.
                 leftButton.isSelected = false
                 rightButton.isSelected = false
                 return
-            } else {
-                // Too close to outshoot: vault cleanly over its spiked back at full speed.
+            } else if dx <= tw * 1.45 {
+                // Close enough to vault cleanly over its spiked back at full speed.
                 leftButton.isSelected = false
                 rightButton.isSelected = true
                 pressJump()
+                demoStuckFrames = 0
                 return
             }
         }
@@ -1542,6 +1544,12 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
         updatePowerUpHUD()
         updateBossHUD()
         updateStageProgressHUD()
+
+        // Crossing the goal portal's vertical finish line (even mid-jump over the portal) completes the stage.
+        if !didCompleteLevel && player.position.x >= levelGoalX && player.position.y >= gridOrigin.y {
+            completeLevel()
+            return
+        }
 
         if let grid = levelData?.grid {
             for enemy in activeEnemies {

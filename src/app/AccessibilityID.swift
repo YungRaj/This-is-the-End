@@ -39,4 +39,8 @@ public enum AccessibilityID {
         public static let adCloseButton = "store_ad_close_button"
         public static func tab(_ index: Int) -> String { "store_tab_\(index)" }
     }
+
+    public enum InterruptMenu {
+        public static let storeButton = "interrupt_store_button"
+    }
 }

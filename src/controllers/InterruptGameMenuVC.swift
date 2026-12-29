@@ -3,6 +3,7 @@
 //  This is the End
 //
 
+import AccessibilityID
 import UIKit
 
 /// Display modes supported by ``InterruptGameMenuVC``.
@@ -53,6 +54,12 @@ class InterruptGameMenuVC: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setUpInterruptGame()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(refreshLoadoutCounts),
+            name: .storeWalletDidChange,
+            object: nil
+        )
 
         switch mode {
         case .gameOver:
@@ -227,6 +234,7 @@ class InterruptGameMenuVC: UIViewController {
                 height: frame.height / 6
             )
             store.setBackgroundImage(squareImg, for: .normal)
+            store.accessibilityIdentifier = AccessibilityID.InterruptMenu.storeButton
             interruptView.addSubview(store)
 
             let sf = store.frame
@@ -306,6 +314,7 @@ class InterruptGameMenuVC: UIViewController {
                 height: frame.height / 6
             )
             store.setBackgroundImage(squareImg, for: .normal)
+            store.accessibilityIdentifier = AccessibilityID.InterruptMenu.storeButton
             interruptView.addSubview(store)
 
             let sf = store.frame
@@ -396,6 +405,8 @@ class InterruptGameMenuVC: UIViewController {
                 InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
                     self?.loadGameMenu()
                 }
+            } else if let store, store.frame.contains(point) {
+                openStoreOverlay()
             } else if let tapped = loadoutButtons.first(where: { $0.frame.contains(point) }),
                       let type = PowerUpType(rawValue: tapped.tag),
                       StoreWallet.shared.consumePowerUp(type) {
@@ -460,17 +471,44 @@ class InterruptGameMenuVC: UIViewController {
                 InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
                     self?.loadGameMenu()
                 }
-            } else if let tapped = loadoutButtons.first(where: { $0.frame.contains(point) }),
-                      let type = PowerUpType(rawValue: tapped.tag),
-                      StoreWallet.shared.consumePowerUp(type) {
-                NotificationCenter.default.post(name: .useStoredPowerUp, object: type.rawValue)
-                let transition = CATransition()
-                transition.duration = 0.35
-                transition.type = .fade
-                view.window?.layer.add(transition, forKey: nil)
-                view.removeFromSuperview()
-                removeFromParent()
-                NotificationCenter.default.post(name: .gameResume, object: nil)
+            } else if mode == .gameOver, let store, store.frame.contains(point) {
+                openStoreOverlay()
+            }
+        }
+    }
+
+    /// Presents ``StoreViewController`` over the Pause / Game Over overlay so players can
+    /// buy gear or watch a rewarded ad mid-run and immediately return to the Pause Loadout bar.
+    private func openStoreOverlay() {
+        guard let parentVC = parent else { return }
+        SoundEngine.shared.play(.coin)
+        let storeVC = StoreViewController()
+        parentVC.addChild(storeVC)
+        parentVC.view.addSubview(storeVC.view)
+        storeVC.didMove(toParent: parentVC)
+
+        let transition = CATransition()
+        transition.duration = 0.45
+        transition.type = .push
+        transition.subtype = .fromBottom
+        storeVC.view.layer.add(transition, forKey: nil)
+
+        view.isUserInteractionEnabled = false
+    }
+
+    /// Updates the Pause Loadout bar counts live when ``StoreWallet`` changes inside the Store overlay.
+    @objc private func refreshLoadoutCounts() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            for btn in self.loadoutButtons {
+                guard let type = PowerUpType(rawValue: btn.tag) else { continue }
+                let count = StoreWallet.shared.powerUpCount(for: type)
+                btn.layer.borderColor = (count > 0 ? UIColor.cyan : UIColor.darkGray).cgColor
+                btn.alpha = count > 0 ? 1.0 : 0.45
+                if let lbl = btn.subviews.first(where: { $0 is UILabel }) as? UILabel {
+                    lbl.text = "x\(count)"
+                    lbl.textColor = count > 0 ? .yellow : .lightGray
+                }
             }
         }
     }
@@ -502,6 +540,7 @@ class InterruptGameMenuVC: UIViewController {
     }
 
     deinit {
+        NotificationCenter.default.removeObserver(self)
         cleanUpPauseMenu()
     }
 }

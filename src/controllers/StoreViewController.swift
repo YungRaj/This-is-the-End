@@ -626,7 +626,7 @@ class StoreViewController: UIViewController {
             if finished {
                 self.view.removeFromSuperview()
                 for controller in self.parent?.children ?? [] {
-                    if controller is GameStateMenuVC {
+                    if controller is GameStateMenuVC || controller is InterruptGameMenuVC {
                         controller.view.isUserInteractionEnabled = true
                     }
                 }

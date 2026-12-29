@@ -195,10 +195,19 @@ final class ThisIsTheEndUITests: XCTestCase {
         pressNormalized(app, x: 0.667, y: 0.917, duration: 0.4)
         saveScreenshot("09_gameplay_controls.png")
 
-        // Pause -> Resume -> Pause -> Save and Quit
+        // Pause -> Open Store -> Close Store -> Resume -> Pause -> Save and Quit
         tapNormalized(app, x: 0.083, y: 0.091)
-        Thread.sleep(forTimeInterval: 0.8)
+        let pauseStoreButton = app.buttons[AccessibilityID.InterruptMenu.storeButton]
+        XCTAssertTrue(pauseStoreButton.waitForExistence(timeout: 5.0))
         saveScreenshot("10_pause_menu.png")
+
+        // Open Store directly from Pause menu, verify it loads, then close back to Pause
+        pauseStoreButton.tap()
+        let pauseStoreScroll = app.scrollViews[AccessibilityID.Store.scrollView]
+        let pauseStoreBack = app.buttons[AccessibilityID.Store.backButton]
+        XCTAssertTrue(pauseStoreScroll.waitForExistence(timeout: 5.0))
+        pauseStoreBack.tap()
+        XCTAssertTrue(pauseStoreButton.waitForExistence(timeout: 5.0))
 
         // Resume
         tapNormalized(app, x: 0.289, y: 0.569)

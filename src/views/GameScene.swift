@@ -718,6 +718,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate, BulletDelegate {
             } else if state.health >= 100 && mods.maxHealth > state.health {
                 state.health = mods.maxHealth
             }
+            state.captureLevelStartSnapshot()
         }
         player.usedLastStandThisStage = false
         worldHazardController = WorldHazardController(world: loaded.world)

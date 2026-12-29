@@ -54,6 +54,15 @@ final class StoreWallet {
         return true
     }
 
+    /// Rolls the shared coin balance back to `targetCoins` if it grew during a replayed level.
+    func rollbackCoins(to targetCoins: Int) {
+        let clamped = max(0, targetCoins)
+        if coins > clamped {
+            coins = clamped
+            saveAndNotify()
+        }
+    }
+
     // MARK: - Power-Ups
 
     func powerUpCount(for type: PowerUpType) -> Int {

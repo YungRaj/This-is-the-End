@@ -5,6 +5,22 @@
 
 import Foundation
 
+/// Snapshot of a save slot's state taken at level start so tapping "Replay" on Level Complete
+/// rolls back score, coins, lives, health, kills, shots, and pickups cleanly with no farming exploit.
+struct LevelStartSnapshot: Equatable {
+    let worlds: Int32
+    let levels: Int32
+    let lives: Int32
+    let health: Int32
+    let score: Int32
+    let coins: Int32
+    let kills: Int32
+    let shotsFired: Int32
+    let powerUpCount: Int
+    let badgeCount: Int
+    let walletCoins: Int
+}
+
 /// Persistent save-slot model representing a player's progression, HUD statistics, and collected items.
 ///
 /// Five slots (`0` through `4`) are supported and stored as `GameData0`–`GameData4` in `NSDocumentDirectory`
@@ -78,6 +94,8 @@ class GameData: NSObject, NSSecureCoding {
 
     private var powerUps: [PowerUp] = []
     private var badges: [Badge] = []
+    /// Pre-level snapshot captured when entering a stage so "Replay" restores all stats cleanly.
+    private(set) var levelStartSnapshot: LevelStartSnapshot?
 
     override init() {
         super.init()
@@ -198,6 +216,45 @@ class GameData: NSObject, NSSecureCoding {
     /// Counts how many collected power-ups match `powerUpType`.
     func numPowerUps(ofType powerUpType: PowerUpType) -> Int {
         powerUps.filter { $0.type == powerUpType }.count
+    }
+
+    /// Captures the player's exact state before a level begins so replaying cannot farm stats or coins.
+    func captureLevelStartSnapshot(wallet: StoreWallet = .shared) {
+        levelStartSnapshot = LevelStartSnapshot(
+            worlds: worlds,
+            levels: levels,
+            lives: lives,
+            health: health,
+            score: score,
+            coins: coins,
+            kills: kills,
+            shotsFired: shotsFired,
+            powerUpCount: powerUps.count,
+            badgeCount: badges.count,
+            walletCoins: wallet.coins
+        )
+    }
+
+    /// Restores every stat, inventory count, and shared wallet coin balance to the captured pre-level snapshot.
+    @discardableResult
+    func restoreLevelStartSnapshot(wallet: StoreWallet = .shared) -> Bool {
+        guard let snap = levelStartSnapshot else { return false }
+        worlds = snap.worlds
+        levels = snap.levels
+        lives = snap.lives
+        health = snap.health
+        score = snap.score
+        coins = snap.coins
+        kills = snap.kills
+        shotsFired = snap.shotsFired
+        if powerUps.count > snap.powerUpCount {
+            powerUps.removeLast(powerUps.count - snap.powerUpCount)
+        }
+        if badges.count > snap.badgeCount {
+            badges.removeLast(badges.count - snap.badgeCount)
+        }
+        wallet.rollbackCoins(to: snap.walletCoins)
+        return true
     }
 
     /// Resets all progression statistics and inventory to starting defaults.

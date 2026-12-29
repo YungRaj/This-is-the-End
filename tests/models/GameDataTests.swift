@@ -83,4 +83,52 @@ final class GameDataTests: XCTestCase {
         XCTAssertEqual(data.score, 0)
         XCTAssertEqual(data.coins, 0)
     }
+
+    func testReplayLevelSnapshotRollsBackStatsInventoryAndWalletCoins() {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("ReplayWalletTest-\(UUID().uuidString).json")
+        let wallet = StoreWallet(storageURL: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        wallet.addCoins(50)
+        let data = GameData()
+        data.worlds = 2
+        data.levels = 1
+        data.lives = 4
+        data.health = 90
+        data.score = 1200
+        data.coins = 15
+        data.kills = 8
+        data.shotsFired = 40
+        data.addBadge(Badge(type: .attack))
+        data.addPowerUp(PowerUp(type: .health))
+
+        // Capture pre-level baseline
+        data.captureLevelStartSnapshot(wallet: wallet)
+
+        // Simulate playing & beating the level (gaining score, coins, kills, shots, pickups)
+        data.score += 500
+        data.coins += 20
+        data.lives -= 1
+        data.health = 55
+        data.kills += 12
+        data.shotsFired += 75
+        data.addBadge(Badge(type: .god))
+        data.addPowerUp(PowerUp(type: .defense))
+        wallet.addCoins(20)
+
+        // Replay -> everything rolls back cleanly so players cannot farm stats/coins
+        XCTAssertTrue(data.restoreLevelStartSnapshot(wallet: wallet))
+        XCTAssertEqual(data.worlds, 2)
+        XCTAssertEqual(data.levels, 1)
+        XCTAssertEqual(data.lives, 4)
+        XCTAssertEqual(data.health, 90)
+        XCTAssertEqual(data.score, 1200)
+        XCTAssertEqual(data.coins, 15)
+        XCTAssertEqual(data.kills, 8)
+        XCTAssertEqual(data.shotsFired, 40)
+        XCTAssertEqual(data.numBadges(), 1)
+        XCTAssertEqual(data.numPowerUps(), 1)
+        XCTAssertEqual(wallet.coins, 50)
+    }
 }

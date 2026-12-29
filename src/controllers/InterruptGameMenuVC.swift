@@ -26,6 +26,7 @@ class InterruptGameMenuVC: UIViewController {
     private var tapGesture: UITapGestureRecognizer?
     private var interruptView: UIView?
     private var continueGame: UIButton?
+    private var replayLevel: UIButton?
     private var saveAndQuit: UIButton?
     private var quit: UIButton?
     private var store: UIButton?
@@ -129,13 +130,15 @@ class InterruptGameMenuVC: UIViewController {
                 .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
             interruption.frame = CGRect(x: frame.width / 3, y: frame.height / 4, width: frame.width / 3, height: frame.height / 6)
         case .levelCompleted:
-            interruption.contents = Bundle.main.path(forResource: "levelcomplete", ofType: "png")
-                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
-            interruption.frame = CGRect(x: frame.width / 8, y: frame.height / 4.5, width: frame.width * 0.75, height: frame.height / 5)
+            let headerH = max(24, frame.height * 0.19)
+            let titleView = RetroScanlineFont.imageView("LEVEL COMPLETE", height: headerH, color: RetroScanlineFont.neonGreen)
+            titleView.frame = CGRect(x: frame.width * 0.08, y: frame.height * 0.22, width: frame.width * 0.84, height: frame.height * 0.22)
+            container.addSubview(titleView)
         case .worldCompleted:
-            interruption.contents = Bundle.main.path(forResource: "worldcomplete", ofType: "png")
-                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
-            interruption.frame = CGRect(x: frame.width / 8, y: frame.height / 4.5, width: frame.width * 0.75, height: frame.height / 5)
+            let headerH = max(24, frame.height * 0.19)
+            let titleView = RetroScanlineFont.imageView("WORLD COMPLETE", height: headerH, color: RetroScanlineFont.neonGreen)
+            titleView.frame = CGRect(x: frame.width * 0.08, y: frame.height * 0.22, width: frame.width * 0.84, height: frame.height * 0.22)
+            container.addSubview(titleView)
         default:
             break
         }
@@ -143,31 +146,51 @@ class InterruptGameMenuVC: UIViewController {
         interruptView = container
     }
 
-    /// Lays out Next Level and Quit buttons for `.levelCompleted` and `.worldCompleted` modes.
+    /// Lays out Next Level, Replay, and Quit buttons for `.levelCompleted` and `.worldCompleted` modes.
     private func setUpCompletionMenu() {
         guard let interruptView else { return }
         if continueGame == nil { continueGame = UIButton(type: .custom) }
+        if replayLevel == nil { replayLevel = UIButton(type: .custom) }
         if quit == nil { quit = UIButton(type: .custom) }
 
         let frame = interruptView.frame
         let buttonImg = Bundle.main.path(forResource: "button", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+        let btnY = frame.height / 1.8
+        let btnH = frame.height / 6
+        let totalW = frame.width * 0.84
+        let gap = frame.width * 0.025
+        let nextW = totalW * 0.40
+        let replayW = totalW * 0.32
+        let quitW = totalW - nextW - replayW - gap * 2
+        let startX = (frame.width - totalW) * 0.5
 
         if let continueGame {
             continueGame.setBackgroundImage(buttonImg, for: .normal)
-            continueGame.frame = CGRect(x: frame.width / 6, y: frame.height / 1.8, width: frame.width / 3, height: frame.height / 6)
+            continueGame.frame = CGRect(x: startX, y: btnY, width: nextW, height: btnH)
             interruptView.addSubview(continueGame)
 
             let bf = continueGame.frame
-            let nextText = CALayer()
-            nextText.contents = Bundle.main.path(forResource: "nextlevel", ofType: "png")
-                .flatMap { UIImage(contentsOfFile: $0)?.cgImage }
-            nextText.frame = CGRect(x: bf.width / 10, y: bf.height / 4, width: bf.width * 0.8, height: bf.height / 2)
-            continueGame.layer.addSublayer(nextText)
+            let nextView = RetroScanlineFont.imageView("NEXT LEVEL", height: max(14, bf.height * 0.48), color: RetroScanlineFont.neonGreen, scanlines: 9)
+            nextView.frame = CGRect(x: bf.width * 0.07, y: bf.height * 0.24, width: bf.width * 0.86, height: bf.height * 0.52)
+            nextView.isUserInteractionEnabled = false
+            continueGame.addSubview(nextView)
+        }
+
+        if let replayLevel {
+            replayLevel.setBackgroundImage(buttonImg, for: .normal)
+            replayLevel.frame = CGRect(x: startX + nextW + gap, y: btnY, width: replayW, height: btnH)
+            interruptView.addSubview(replayLevel)
+
+            let rf = replayLevel.frame
+            let replayView = RetroScanlineFont.imageView("REPLAY", height: max(14, rf.height * 0.48), color: RetroScanlineFont.neonGreen, scanlines: 9)
+            replayView.frame = CGRect(x: rf.width * 0.10, y: rf.height * 0.24, width: rf.width * 0.80, height: rf.height * 0.52)
+            replayView.isUserInteractionEnabled = false
+            replayLevel.addSubview(replayView)
         }
 
         if let quit {
             quit.setBackgroundImage(buttonImg, for: .normal)
-            quit.frame = CGRect(x: frame.width * 0.58, y: frame.height / 1.8, width: frame.width / 4, height: frame.height / 6)
+            quit.frame = CGRect(x: startX + nextW + replayW + gap * 2, y: btnY, width: quitW, height: btnH)
             interruptView.addSubview(quit)
 
             let qf = quit.frame
@@ -369,12 +392,14 @@ class InterruptGameMenuVC: UIViewController {
     private func cleanUpPauseMenu() {
         interruptView?.removeFromSuperview()
         continueGame?.removeFromSuperview()
+        replayLevel?.removeFromSuperview()
         saveAndQuit?.removeFromSuperview()
         quit?.removeFromSuperview()
         store?.removeFromSuperview()
 
         interruptView = nil
         continueGame = nil
+        replayLevel = nil
         saveAndQuit = nil
         quit = nil
         store = nil
@@ -466,6 +491,27 @@ class InterruptGameMenuVC: UIViewController {
                     InterstitialAdManager.shared.maybePresentInterstitial(from: parentVC, onContinue: proceed)
                 } else {
                     proceed()
+                }
+            } else if let replayLevel, replayLevel.frame.contains(point), let parentVC = parent {
+                // Roll back score, coins, lives, health, kills, shots, pickups, and wallet coins
+                // to the pre-level snapshot so replaying a completed level cannot be exploited to farm.
+                if let titeVC = parentVC as? TITEViewController, let data = titeVC.gameDataSelected {
+                    data.restoreLevelStartSnapshot()
+                    data.save(toState: data.state)
+                }
+                let gameInstance = GameInstanceVC()
+                parentVC.addChild(gameInstance)
+                parentVC.view.addSubview(gameInstance.view)
+
+                let transition = CATransition()
+                transition.duration = 0.5
+                transition.type = .fade
+                view.window?.layer.add(transition, forKey: nil)
+
+                let oldChildren = Array(parentVC.children.prefix(2))
+                for child in oldChildren {
+                    child.view.removeFromSuperview()
+                    child.removeFromParent()
                 }
             } else if let quit, quit.frame.contains(point) {
                 InterstitialAdManager.shared.maybePresentInterstitial(from: parent) { [weak self] in
